@@ -212,11 +212,11 @@ export default function NodeNetworkConfigurationWizard({
   if (variant === "overlay") {
     return (
       <Modal
+        className="ocs-nnc-create-modal"
         variant="large"
         isOpen
         onClose={onClose}
         aria-label="Node network configuration"
-        width="min(56rem, 92vw)"
       >
         {wizard}
       </Modal>

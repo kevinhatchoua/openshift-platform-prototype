@@ -3,6 +3,7 @@ import type {
   NetResourceKind,
   ResourceInstallStatus,
   StandaloneTopologyResource,
+  TopologyDataScale,
   WorkerNodeGroup,
 } from "../networkTopologyData";
 import type { HostResourceRole, WorkloadAttachment } from "./topologyPerspective";
@@ -23,6 +24,7 @@ export type ResourceNodeData = {
   kind: NetResourceKind;
   status: ResourceInstallStatus;
   hostRole: HostResourceRole;
+  dataScale?: TopologyDataScale;
 };
 
 export type LogicalNetworkNodeData = {

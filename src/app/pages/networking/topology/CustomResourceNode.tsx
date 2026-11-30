@@ -30,6 +30,8 @@ import {
   healthForHostResource,
   healthForLogicalNetwork,
   healthForWorkload,
+  healthIssueSummaryForHostResource,
+  healthIssueSummaryForLogicalNetwork,
 } from "./topologyHealth";
 import { KIND_TOKEN_CLASS, STATUS_TOKEN_CLASS } from "./statusMap";
 import {
@@ -67,11 +69,17 @@ function usePathHighlightClass(id: string): string {
 }
 
 function resourceTooltip(data: ResourceNodeData): string {
+  const dataScale = data.dataScale ?? "compact";
+  const health = healthForHostResource(data.resource, data.groupId, dataScale);
   const related = (data.resource.related ?? []).slice(0, 3);
+  const statusLine =
+    health === "healthy"
+      ? `Status: ${RESOURCE_INSTALL_STATUS_LABELS[data.status]}`
+      : `Issue: ${healthIssueSummaryForHostResource(data.resource, data.groupId, dataScale)}`;
   const lines = [
     data.resource.label,
     `Kind: ${RESOURCE_KIND_LABELS[data.kind]}`,
-    `Status: ${RESOURCE_INSTALL_STATUS_LABELS[data.status]}`,
+    statusLine,
     `Worker: ${data.groupShortName}`,
   ];
   if (related.length > 0) {
@@ -179,10 +187,12 @@ const ResourceNodeInner = observer(
       );
     }
 
+    const dataScale = data.dataScale ?? "compact";
     const kindClass = KIND_TOKEN_CLASS[data.kind];
     const statusClass = STATUS_TOKEN_CLASS[data.status];
-    const health = healthForHostResource(data.resource, data.groupId);
+    const health = healthForHostResource(data.resource, data.groupId, dataScale);
     const healthClass = healthClassName(health);
+    const statusTooltip = healthIssueSummaryForHostResource(data.resource, data.groupId, dataScale);
     const size = element.getBounds().width;
     const iconOffset = Math.max(0, (size - NODE_ICON) / 2);
 
@@ -201,7 +211,7 @@ const ResourceNodeInner = observer(
         onContextMenu={onContextMenu}
         contextMenuOpen={contextMenuOpen}
         showStatusDecorator
-        statusDecoratorTooltip={RESOURCE_INSTALL_STATUS_LABELS[data.status]}
+        statusDecoratorTooltip={statusTooltip}
         onStatusDecoratorClick={(event) => onSelect?.(event)}
         badge={KIND_BADGE[data.kind]}
         badgeColor={KIND_BADGE_COLOR[data.kind]}
@@ -270,10 +280,16 @@ const LogicalNodeInner = observer(
     const size = element.getBounds().width;
     const iconOffset = Math.max(0, (size - NODE_ICON) / 2);
     const secondary = data.topologyMode ?? undefined;
+    const statusTooltip =
+      health === "unknown"
+        ? "Unknown network"
+        : healthIssueSummaryForLogicalNetwork(data.resource);
     const tip = [
       data.resource.label,
       `Kind: ${RESOURCE_KIND_LABELS[data.kind]}`,
-      `Status: ${RESOURCE_INSTALL_STATUS_LABELS[data.status]}`,
+      health === "healthy" || health === "unknown"
+        ? `Status: ${RESOURCE_INSTALL_STATUS_LABELS[data.status]}`
+        : `Issue: ${statusTooltip}`,
       data.topologyMode ? `Mode: ${data.topologyMode}` : null,
     ]
       .filter(Boolean)
@@ -294,7 +310,7 @@ const LogicalNodeInner = observer(
         onContextMenu={onContextMenu}
         contextMenuOpen={contextMenuOpen}
         showStatusDecorator
-        statusDecoratorTooltip={RESOURCE_INSTALL_STATUS_LABELS[data.status]}
+        statusDecoratorTooltip={statusTooltip}
         onStatusDecoratorClick={(event) => onSelect?.(event)}
         badge={KIND_BADGE[data.kind]}
         badgeColor={KIND_BADGE_COLOR[data.kind]}

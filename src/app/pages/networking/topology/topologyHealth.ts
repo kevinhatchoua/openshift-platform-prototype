@@ -1,17 +1,29 @@
 import type { NetResource } from "../networkTopologyData";
 import type { StandaloneTopologyResource } from "../networkTopologyData";
+import { RESOURCE_INSTALL_STATUS_LABELS } from "../networkTopologyData";
 import { NodeStatus } from "@patternfly/react-topology";
 import type { WorkloadAttachment } from "./topologyPerspective";
 import {
   bondHealthIsUnhealthy,
+  findMtuMismatchesForInterface,
   hasInterfaceMtuMismatch,
   isHostResourceUnhealthy,
   isLogicalNetworkUnhealthy,
   isUnhealthyInstallStatus,
   isUnhealthyWorkloadStatus,
+  resolveBondHealth,
+  type MtuMismatchWarning,
 } from "./topologyTroubleshoot";
 import { hostRoleForResource } from "./topologyPerspective";
 import type { TopologyDataScale } from "../networkTopologyData";
+
+function mtuMismatchTooltipText(warnings: MtuMismatchWarning[]): string {
+  if (warnings.length === 0) return "";
+  const w = warnings[0];
+  const detail = `${w.interfaceLabel} on ${w.workerLabel} is MTU ${w.interfaceMtu}, but ${w.networkLabel} expects MTU ${w.networkMtu}.`;
+  if (warnings.length === 1) return `MTU mismatch: ${detail}`;
+  return `MTU mismatch (${warnings.length} networks): ${detail}`;
+}
 
 export type TopologyHealthState = "healthy" | "warning" | "error" | "unknown";
 
@@ -89,6 +101,86 @@ export function healthClassName(health: TopologyHealthState): string {
     default:
       return "ocs-pf-topo-health--healthy";
   }
+}
+
+export function healthIssueSummaryForHostResource(
+  resource: Pick<NetResource, "id" | "label" | "status" | "kind" | "detail">,
+  groupId: string,
+  dataScale: TopologyDataScale = "compact"
+): string {
+  if (isUnhealthyInstallStatus(resource.status)) {
+    return `${RESOURCE_INSTALL_STATUS_LABELS[resource.status]}: ${resource.label} did not reach a steady configured state.`;
+  }
+
+  const labelHealth = healthForResourceLabel(resource.label);
+  if (labelHealth === "error") {
+    return `Unreachable: ${resource.label} has a critical connectivity issue.`;
+  }
+  if (labelHealth === "warning") {
+    return `Degraded: ${resource.label} needs attention.`;
+  }
+
+  const role = hostRoleForResource(resource);
+  if (role === "bond") {
+    const bond = resolveBondHealth(groupId, resource.label);
+    if (bond && bond.aggregateStatus !== "healthy") {
+      const unhealthyMembers = bond.members.filter((m) => m.status !== "configured" || m.lacpState === "detached");
+      const memberNote =
+        unhealthyMembers.length > 0
+          ? ` (${unhealthyMembers.map((m) => m.label).join(", ")} unhealthy)`
+          : "";
+      return `Bond ${bond.bondLabel} is ${bond.aggregateStatus}${memberNote}.`;
+    }
+  }
+
+  const mtuWarnings = findMtuMismatchesForInterface(resource.id, resource.label, resource.kind, [], dataScale);
+  if (mtuWarnings.length > 0) {
+    return mtuMismatchTooltipText(mtuWarnings);
+  }
+
+  if (isHostResourceUnhealthy(resource, groupId)) {
+    return `Degraded: ${resource.label} needs attention.`;
+  }
+
+  if (resource.status === "configured") {
+    return `${resource.label} is configured and reachable.`;
+  }
+
+  return RESOURCE_INSTALL_STATUS_LABELS[resource.status];
+}
+
+export function healthIssueSummaryForLogicalNetwork(resource: StandaloneTopologyResource): string {
+  const labelHealth = healthForResourceLabel(resource.label);
+  if (labelHealth === "error") {
+    return `Unreachable: ${resource.label} has a critical connectivity issue.`;
+  }
+  if (labelHealth === "warning") {
+    return `Degraded: ${resource.label} needs attention.`;
+  }
+  if (isLogicalNetworkUnhealthy(resource)) {
+    return `${RESOURCE_INSTALL_STATUS_LABELS[resource.status]}: ${resource.label} is not healthy.`;
+  }
+  if (resource.status === "configured") {
+    return `${resource.label} is configured and reachable.`;
+  }
+  return RESOURCE_INSTALL_STATUS_LABELS[resource.status];
+}
+
+export function healthIssueSummaryForWorkload(attachment: WorkloadAttachment): string {
+  const nsHealth = healthForNamespace(attachment.namespace);
+  if (nsHealth === "error") {
+    return `Unreachable: workload in ${attachment.namespace} has connectivity issues.`;
+  }
+  if (nsHealth === "warning") {
+    return `Degraded: connectivity in ${attachment.namespace} may be limited.`;
+  }
+  if (attachment.status === "Failed") {
+    return `Failed: ${attachment.label} could not attach to ${attachment.networkLabel}.`;
+  }
+  if (isUnhealthyWorkloadStatus(attachment.status)) {
+    return `${attachment.status}: ${attachment.label} on ${attachment.networkLabel}.`;
+  }
+  return `${attachment.label} is running on ${attachment.networkLabel}.`;
 }
 
 export function edgeHasPacketDrop(sourceLabel: string, targetLabel: string): boolean {

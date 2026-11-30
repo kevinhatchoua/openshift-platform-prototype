@@ -1,4 +1,4 @@
-import { DrawerActions, DrawerCloseButton, DrawerHead, Title } from "@patternfly/react-core";
+import { Modal, ModalBody, ModalHeader } from "@patternfly/react-core";
 import NodeNetworkConfigurationWizard from "./NodeNetworkConfigurationWizard";
 import { TopologyLightSpeedAction } from "./topology/TopologyLightSpeedAction";
 import { topologyLightspeedContext } from "./topology/topologyLightspeed";
@@ -26,6 +26,8 @@ const CREATE_LIGHTSPEED_SCENARIO: Record<NetworkCreateResource, string> = {
   "cluster-user-defined-network": "cudn",
   "node-network-configuration-policy": "nncp",
 };
+
+const CREATE_MODAL_TITLE_ID = "net-topo-create-modal-title";
 
 function CreatePanelLightSpeedAssist({ resource }: { resource: NetworkCreateResource }) {
   return (
@@ -70,39 +72,34 @@ export default function NetworkTopologyCreatePanel({
   onCudnCreated,
   onNncpCreated,
 }: NetworkTopologyCreatePanelProps) {
-  const isNncWizard = resource === "node-network-configuration";
-
-  if (isNncWizard && nncWizard) {
+  if (resource === "node-network-configuration" && nncWizard) {
     return (
-      <div className="ocs-net-topo-create-panel ocs-net-topo-create-panel--wizard">
-        <NodeNetworkConfigurationWizard
-          variant="drawer"
-          activeStep={nncWizard.activeStep}
-          physicalNetworkName={nncWizard.physicalNetworkName}
-          onActiveStepChange={nncWizard.onActiveStepChange}
-          onPhysicalNetworkNameChange={nncWizard.onPhysicalNetworkNameChange}
-          onClose={onClose}
-          onCreate={() => {
-            nncWizard.onCreate();
-            onClose();
-          }}
-        />
-      </div>
+      <NodeNetworkConfigurationWizard
+        variant="overlay"
+        activeStep={nncWizard.activeStep}
+        physicalNetworkName={nncWizard.physicalNetworkName}
+        onActiveStepChange={nncWizard.onActiveStepChange}
+        onPhysicalNetworkNameChange={nncWizard.onPhysicalNetworkNameChange}
+        onClose={onClose}
+        onCreate={() => {
+          nncWizard.onCreate();
+          onClose();
+        }}
+      />
     );
   }
 
   return (
-    <div className="ocs-net-topo-create-panel">
-      <DrawerHead className="ocs-net-topo-create-panel__head">
-        <Title headingLevel="h2" size="xl">
-          {CREATE_RESOURCE_TITLES[resource]}
-        </Title>
+    <Modal
+      className="ocs-nnc-create-modal"
+      variant="large"
+      isOpen
+      onClose={onClose}
+      aria-labelledby={CREATE_MODAL_TITLE_ID}
+    >
+      <ModalHeader title={CREATE_RESOURCE_TITLES[resource]} labelId={CREATE_MODAL_TITLE_ID} />
+      <ModalBody>
         <CreatePanelLightSpeedAssist resource={resource} />
-        <DrawerActions>
-          <DrawerCloseButton onClick={onClose} />
-        </DrawerActions>
-      </DrawerHead>
-      <div className="ocs-net-topo-create-panel__body">
         {resource === "network-attachment-definition" ? (
           <CreateNadForm
             onCancel={onClose}
@@ -139,7 +136,7 @@ export default function NetworkTopologyCreatePanel({
             }}
           />
         ) : null}
-      </div>
-    </div>
+      </ModalBody>
+    </Modal>
   );
 }

@@ -3162,7 +3162,6 @@ export default function NetworkTopologyPanel({
     selectPeerResource,
   ]);
 
-  const isCreateDrawerExpanded = Boolean(createPanelContent);
   const isDetailDrawerExpanded = Boolean(detailPanelContent);
 
   return (
@@ -3340,7 +3339,9 @@ export default function NetworkTopologyPanel({
             </DrawerContent>
           </Drawer>
         ) : (
-        <TopologyResizableSplit isPanelOpen={isCreateDrawerExpanded} panel={createPanelContent}>
+        <>
+        {createPanelContent}
+        <TopologyResizableSplit isPanelOpen={false} panel={null}>
           <Drawer isExpanded={isDetailDrawerExpanded} isInline position="end">
             <DrawerContent panelContent={detailPanelContent}>
               <DrawerContentBody className="ocs-net-topo-panel__drawer-body">
@@ -3868,6 +3869,7 @@ export default function NetworkTopologyPanel({
             </DrawerContent>
           </Drawer>
         </TopologyResizableSplit>
+        </>
         )}
       </div>
     </div>

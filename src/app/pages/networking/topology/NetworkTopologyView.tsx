@@ -48,7 +48,6 @@ import NetworkTopologyCreatePanel, {
   type NetworkTopologyNncWizardProps,
 } from "../NetworkTopologyCreatePanel";
 import NodeNetworkTableList from "../NodeNetworkTableList";
-import TopologyResizableSplit from "../TopologyResizableSplit";
 import type { NetworkCreateResource } from "../networkingCreateModals";
 import type { NadRecord, NncpRecord, UdnRecord } from "../networkingMockData";
 import type { NodeNetworkViewMode } from "../nodeNetworkViewMode";
@@ -227,6 +226,7 @@ export default function NetworkTopologyView({
   const workerMappingMutationsAllowed = topologyWorkerMappingMutationsAllowed(nmstateBlocked);
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const controllerRef = useRef<Visualization | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [filterKind, setFilterKind] = useState<ResourceFilterValue>("all");
@@ -288,7 +288,6 @@ export default function NetworkTopologyView({
     queryState,
   });
 
-  const controllerRef = useRef<Visualization | null>(null);
   const fitAfterLayoutRef = useRef(true);
   const layoutScopeRef = useRef("");
   const prevModelStructureKeyRef = useRef("");
@@ -958,11 +957,13 @@ export default function NetworkTopologyView({
         </div>
       ) : null}
       {showLegend ? <TopologyLegend /> : null}
-      <TopologyMinimap
-        controller={controller}
-        selectedIds={selectedIds}
-        refreshKey={`${perspective}-${layoutId}-${modelStructureKey}`}
-      />
+      {selectedId || activeCreateResource ? null : (
+        <TopologyMinimap
+          controller={controller}
+          selectedIds={selectedIds}
+          refreshKey={`${perspective}-${layoutId}-${modelStructureKey}`}
+        />
+      )}
     </div>
   );
 
@@ -1032,24 +1033,20 @@ export default function NetworkTopologyView({
             </Drawer>
           </div>
         ) : (
-          <TopologyResizableSplit
-            isPanelOpen={Boolean(activeCreateResource)}
-            panel={
-              activeCreateResource ? (
-                <NetworkTopologyCreatePanel
-                  resource={activeCreateResource}
-                  onClose={() => setActiveCreateResource(null)}
-                  nncWizard={nncWizard}
-                  onNadCreated={onNadCreated}
-                  onUdnCreated={onUdnCreated}
-                  onCudnCreated={onCudnCreated}
-                  onNncpCreated={onNncpCreated}
-                />
-              ) : null
-            }
-          >
+          <>
             {topologyCanvas}
-          </TopologyResizableSplit>
+            {activeCreateResource ? (
+              <NetworkTopologyCreatePanel
+                resource={activeCreateResource}
+                onClose={() => setActiveCreateResource(null)}
+                nncWizard={nncWizard}
+                onNadCreated={onNadCreated}
+                onUdnCreated={onUdnCreated}
+                onCudnCreated={onCudnCreated}
+                onNncpCreated={onNncpCreated}
+              />
+            ) : null}
+          </>
         )}
       </div>
       <Modal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} variant="small">

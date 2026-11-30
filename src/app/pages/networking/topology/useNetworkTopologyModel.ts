@@ -292,6 +292,7 @@ export function useNetworkTopologyModel({
             kind: resource.kind,
             status: resource.status,
             hostRole: hostRoleForResource(resource),
+            dataScale,
           };
           nodes.push({
             id: resource.id,
