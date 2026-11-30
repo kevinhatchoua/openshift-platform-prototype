@@ -5,6 +5,8 @@ import {
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
+  Flex,
+  FlexItem,
   Form,
   FormGroup,
   FormSelect,
@@ -12,9 +14,13 @@ import {
   Modal,
   TextInput,
   Wizard,
+  WizardFooter,
+  WizardFooterWrapper,
   WizardHeader,
   WizardStep,
+  useWizardContext,
 } from "@patternfly/react-core";
+import { CreateLightSpeedAssist } from "./networkingCreateLightSpeedAssist";
 import type { TopologyStep } from "./networkTopologyTypes";
 
 export const NNC_WIZARD_STEPS: { id: TopologyStep; name: string }[] = [
@@ -116,6 +122,39 @@ function SettingsStepContent() {
   );
 }
 
+function NncWizardFooter() {
+  const { activeStep, goToNextStep, goToPrevStep, close } = useWizardContext();
+  const isFirstStep = activeStep?.id === NNC_WIZARD_STEPS[0].id;
+  const isReview = activeStep?.id === "review";
+
+  return (
+    <WizardFooterWrapper className="ocs-nnc-wizard-footer">
+      <Flex
+        gap={{ default: "gapMd" }}
+        alignItems={{ default: "alignItemsCenter" }}
+        flexWrap={{ default: "wrap" }}
+        className="ocs-nnc-wizard-footer__actions pf-v6-u-width-100"
+      >
+        <FlexItem>
+          <WizardFooter
+            activeStep={activeStep}
+            onNext={goToNextStep}
+            onBack={goToPrevStep}
+            onClose={close}
+            isBackDisabled={isFirstStep}
+            nextButtonText={isReview ? "Create" : "Next"}
+            backButtonText="Back"
+            cancelButtonText="Cancel"
+          />
+        </FlexItem>
+        <FlexItem>
+          <CreateLightSpeedAssist resource="node-network-configuration" />
+        </FlexItem>
+      </Flex>
+    </WizardFooterWrapper>
+  );
+}
+
 function ReviewStepContent({
   physicalNetworkName,
   bondMode,
@@ -174,6 +213,7 @@ export default function NodeNetworkConfigurationWizard({
             ? "ocs-nnc-wizard-drawer"
             : undefined
       }
+      footer={<NncWizardFooter />}
       startIndex={activeStep + 1}
       onStepChange={(_event, currentStep) => {
         const index = NNC_WIZARD_STEPS.findIndex((step) => step.id === currentStep.id);
