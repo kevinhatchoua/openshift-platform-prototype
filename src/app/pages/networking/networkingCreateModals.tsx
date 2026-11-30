@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Alert,
   Button,
@@ -112,30 +112,39 @@ function isValidCidr(value: string): boolean {
 type CreateFormProps<T> = {
   onCancel: () => void;
   onCreated: (record: T) => void;
+  actionExtra?: ReactNode;
 };
 
 function CreateFormActions({
   canCreate,
   onCancel,
   onCreate,
+  actionExtra,
 }: {
   canCreate: boolean;
   onCancel: () => void;
   onCreate: () => void;
+  actionExtra?: ReactNode;
 }) {
   return (
-    <Flex gap={{ default: "gapMd" }} className="pf-v6-u-mt-lg">
+    <Flex
+      gap={{ default: "gapMd" }}
+      alignItems={{ default: "alignItemsCenter" }}
+      flexWrap={{ default: "wrap" }}
+      className="pf-v6-u-mt-lg ocs-net-topo-create-form__actions"
+    >
       <Button variant="primary" isDisabled={!canCreate} onClick={onCreate}>
         Create
       </Button>
-      <Button variant="link" onClick={onCancel}>
+      <Button variant="secondary" onClick={onCancel}>
         Cancel
       </Button>
+      {actionExtra}
     </Flex>
   );
 }
 
-export function CreateNadForm({ onCancel, onCreated }: CreateFormProps<NadRecord>) {
+export function CreateNadForm({ onCancel, onCreated, actionExtra }: CreateFormProps<NadRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: nadFormToYaml,
@@ -199,12 +208,17 @@ export function CreateNadForm({ onCancel, onCreated }: CreateFormProps<NadRecord
           </FormGroup>
         </Form>
       </DualModeCreateLayout>
-      <CreateFormActions canCreate={canCreate} onCancel={onCancel} onCreate={handleCreate} />
+      <CreateFormActions
+        canCreate={canCreate}
+        onCancel={onCancel}
+        onCreate={handleCreate}
+        actionExtra={actionExtra}
+      />
     </>
   );
 }
 
-export function CreateUdnForm({ onCancel, onCreated }: CreateFormProps<UdnRecord>) {
+export function CreateUdnForm({ onCancel, onCreated, actionExtra }: CreateFormProps<UdnRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: udnFormToYaml,
@@ -281,12 +295,17 @@ export function CreateUdnForm({ onCancel, onCreated }: CreateFormProps<UdnRecord
           </FormGroup>
         </Form>
       </DualModeCreateLayout>
-      <CreateFormActions canCreate={canCreate} onCancel={onCancel} onCreate={handleCreate} />
+      <CreateFormActions
+        canCreate={canCreate}
+        onCancel={onCancel}
+        onCreate={handleCreate}
+        actionExtra={actionExtra}
+      />
     </>
   );
 }
 
-export function CreateClusterUdnForm({ onCancel, onCreated }: CreateFormProps<UdnRecord>) {
+export function CreateClusterUdnForm({ onCancel, onCreated, actionExtra }: CreateFormProps<UdnRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: cudnFormToYaml,
@@ -356,12 +375,17 @@ export function CreateClusterUdnForm({ onCancel, onCreated }: CreateFormProps<Ud
           </FormGroup>
         </Form>
       </DualModeCreateLayout>
-      <CreateFormActions canCreate={canCreate} onCancel={onCancel} onCreate={handleCreate} />
+      <CreateFormActions
+        canCreate={canCreate}
+        onCancel={onCancel}
+        onCreate={handleCreate}
+        actionExtra={actionExtra}
+      />
     </>
   );
 }
 
-export function CreateNncpForm({ onCancel, onCreated }: CreateFormProps<NncpRecord>) {
+export function CreateNncpForm({ onCancel, onCreated, actionExtra }: CreateFormProps<NncpRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: nncpFormToYaml,
@@ -406,7 +430,12 @@ export function CreateNncpForm({ onCancel, onCreated }: CreateFormProps<NncpReco
           </FormGroup>
         </Form>
       </DualModeCreateLayout>
-      <CreateFormActions canCreate={canCreate} onCancel={onCancel} onCreate={handleCreate} />
+      <CreateFormActions
+        canCreate={canCreate}
+        onCancel={onCancel}
+        onCreate={handleCreate}
+        actionExtra={actionExtra}
+      />
     </>
   );
 }

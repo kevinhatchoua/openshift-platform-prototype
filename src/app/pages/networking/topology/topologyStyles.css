@@ -657,8 +657,8 @@
   margin-top: var(--pf-t--global--spacer--xs);
 }
 
-.ocs-net-topo-create-panel__lightspeed {
-  margin-top: var(--pf-t--global--spacer--xs);
+.ocs-net-topo-create-form__actions .ocs-net-topo-create-panel__lightspeed {
+  margin-top: 0;
 }
 
 .ocs-pf-topo-yaml-modal__ai {

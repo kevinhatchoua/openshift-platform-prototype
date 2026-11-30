@@ -66,7 +66,7 @@ import { attachmentsForNetwork, HOST_ROLE_LABELS } from "./topologyPerspective";
 import OvnNetworkPath from "./OvnNetworkPath";
 import ViewYamlModal from "./ViewYamlModal";
 import { TopologyLightSpeedAction } from "./TopologyLightSpeedAction";
-import { IssueExplain, type TopologyExplainIssue } from "./TopologyAiTroubleshootModal";
+import { ExplainableAlert, type TopologyExplainIssue } from "./TopologyAiTroubleshootModal";
 import { mtuAppliedKey, useAppliedMtuKeys } from "./topologyMtuApplied";
 import {
   healthForHostResource,
@@ -464,7 +464,13 @@ function StatusHealthBanner({
   const title =
     status === "failed" ? "Configuration failed" : status === "creating" || status === "installing" ? "Configuration in progress" : "Configuration pending";
   return (
-    <Alert isInline variant={variant} title={title} className="ocs-pf-topo-sidepanel__health">
+    <ExplainableAlert
+      isInline
+      variant={variant}
+      title={title}
+      className="ocs-pf-topo-sidepanel__health"
+      issue={issue}
+    >
       {issue.summary}
       {policyPath ? (
         <Flex spaceItems={{ default: "spaceItemsSm" }} className="pf-v6-u-mt-sm" flexWrap={{ default: "wrap" }}>
@@ -475,8 +481,7 @@ function StatusHealthBanner({
           </FlexItem>
         </Flex>
       ) : null}
-      <IssueExplain issue={issue} />
-    </Alert>
+    </ExplainableAlert>
   );
 }
 
@@ -520,26 +525,24 @@ function MtuMismatchAlerts({ warnings }: { warnings: MtuMismatchWarning[] }) {
     warnings: visible,
   };
   return (
-    <>
-      <Alert
-        isInline
-        isExpandable
-        variant="warning"
-        title={title}
-        toggleAriaLabel={`${title} details`}
-        className="ocs-pf-topo-sidepanel__health"
-      >
-        <ul className="ocs-pf-topo-sidepanel__alert-list">
-          {visible.map((warning) => (
-            <li key={mtuAppliedKey(warning)}>
-              {warning.interfaceLabel} on {warning.workerLabel} is MTU {warning.interfaceMtu}, but{" "}
-              <strong>{warning.networkLabel}</strong> expects MTU {warning.networkMtu}.
-            </li>
-          ))}
-        </ul>
-      </Alert>
-      <IssueExplain issue={issue} />
-    </>
+    <ExplainableAlert
+      isInline
+      isExpandable
+      variant="warning"
+      title={title}
+      toggleAriaLabel={`${title} details`}
+      className="ocs-pf-topo-sidepanel__health"
+      issue={issue}
+    >
+      <ul className="ocs-pf-topo-sidepanel__alert-list">
+        {visible.map((warning) => (
+          <li key={mtuAppliedKey(warning)}>
+            {warning.interfaceLabel} on {warning.workerLabel} is MTU {warning.interfaceMtu}, but{" "}
+            <strong>{warning.networkLabel}</strong> expects MTU {warning.networkMtu}.
+          </li>
+        ))}
+      </ul>
+    </ExplainableAlert>
   );
 }
 
@@ -1185,26 +1188,26 @@ export default function TopologyDetailPanel({
                 />
               ) : null}
               {connectivityIssue ? (
-                <Alert
+                <ExplainableAlert
                   isInline
                   variant={healthForResourceLabel(data.resource.label) === "error" ? "danger" : "warning"}
                   title={healthForResourceLabel(data.resource.label) === "error" ? "Unreachable" : "Degraded"}
                   className="ocs-pf-topo-sidepanel__health"
+                  issue={connectivityIssue}
                 >
                   {connectivityIssue.summary}
-                  <IssueExplain issue={connectivityIssue} />
-                </Alert>
+                </ExplainableAlert>
               ) : null}
               {bondIssue && bondHealth ? (
-                <Alert
+                <ExplainableAlert
                   isInline
                   variant={bondHealth.aggregateStatus === "down" ? "danger" : "warning"}
                   title={bondHealth.aggregateStatus === "down" ? "Bond down" : "Bond degraded"}
                   className="ocs-pf-topo-sidepanel__health"
+                  issue={bondIssue}
                 >
                   {bondIssue.summary}
-                  <IssueExplain issue={bondIssue} />
-                </Alert>
+                </ExplainableAlert>
               ) : null}
               <MtuMismatchAlerts warnings={mtuWarnings} />
             </>
@@ -1484,29 +1487,29 @@ export default function TopologyDetailPanel({
           health: (
             <>
               {needsHealth && networkInstallIssue ? (
-                <Alert
+                <ExplainableAlert
                   isInline
                   isExpandable
                   variant={data.status === "failed" ? "danger" : data.status === "creating" || data.status === "installing" ? "info" : "warning"}
                   title="Network readiness"
                   toggleAriaLabel="Network readiness details"
                   className="ocs-pf-topo-sidepanel__health"
+                  issue={networkInstallIssue}
                 >
                   {resource.label} is {RESOURCE_INSTALL_STATUS_LABELS[data.status].toLowerCase()}. Assign workers and
                   verify bridges before production use.
-                  <IssueExplain issue={networkInstallIssue} />
-                </Alert>
+                </ExplainableAlert>
               ) : null}
               {networkConnectivityIssue ? (
-                <Alert
+                <ExplainableAlert
                   isInline
                   variant={healthForResourceLabel(resource.label) === "error" ? "danger" : "warning"}
                   title={healthForResourceLabel(resource.label) === "error" ? "Unreachable" : "Degraded"}
                   className="ocs-pf-topo-sidepanel__health"
+                  issue={networkConnectivityIssue}
                 >
                   {networkConnectivityIssue.summary}
-                  <IssueExplain issue={networkConnectivityIssue} />
-                </Alert>
+                </ExplainableAlert>
               ) : null}
               <MtuMismatchAlerts warnings={mtuWarnings} />
             </>
@@ -1780,7 +1783,7 @@ export default function TopologyDetailPanel({
         {renderTabs({
           networkPath: networkPathTab,
           health: workloadIssue ? (
-            <Alert
+            <ExplainableAlert
               isInline
               variant={workloadHealth === "error" ? "danger" : "warning"}
               title={
@@ -1791,10 +1794,10 @@ export default function TopologyDetailPanel({
                     : "Degraded"
               }
               className="ocs-pf-topo-sidepanel__health"
+              issue={workloadIssue}
             >
               {workloadIssue.summary}
-              <IssueExplain issue={workloadIssue} />
-            </Alert>
+            </ExplainableAlert>
           ) : null,
           details: (
             <>

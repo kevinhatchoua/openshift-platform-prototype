@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Alert,
+  type AlertProps,
   Button,
   Content,
   Flex,
@@ -45,18 +46,32 @@ export function TopologyAiTroubleshootButton({ onClick }: { onClick: () => void 
   );
 }
 
-/** 5.2 only. Explains the selected failure. Apply change exists only for an MTU mismatch. */
-export function IssueExplain({ issue }: { issue: TopologyExplainIssue }) {
+/** 5.2 only. Pair for PatternFly Alert: action in customActions, modal in alert body (fragment breaks customActions). */
+export function useIssueExplainModal(issue: TopologyExplainIssue) {
   const { networkingRelease } = usePrototypeDemo();
   const [open, setOpen] = useState(false);
-  if (networkingRelease !== "5.2") return null;
-  return (
-    <>
-      <div className="ocs-pf-topo-sidepanel__lightspeed-inline pf-v6-u-mt-sm">
-        <TopologyAiTroubleshootButton onClick={() => setOpen(true)} />
-      </div>
+  const enabled = networkingRelease === "5.2";
+  return {
+    customActions: enabled ? (
+      <TopologyAiTroubleshootButton onClick={() => setOpen(true)} />
+    ) : undefined,
+    modal: enabled ? (
       <TopologyAiTroubleshootModal issue={issue} isOpen={open} onClose={() => setOpen(false)} />
-    </>
+    ) : null,
+  };
+}
+
+export function ExplainableAlert({
+  issue,
+  children,
+  ...alertProps
+}: AlertProps & { issue: TopologyExplainIssue }) {
+  const explain = useIssueExplainModal(issue);
+  return (
+    <Alert {...alertProps} customActions={explain.customActions}>
+      {children}
+      {explain.modal}
+    </Alert>
   );
 }
 

@@ -99,10 +99,10 @@ export default function NetworkTopologyCreatePanel({
     >
       <ModalHeader title={CREATE_RESOURCE_TITLES[resource]} labelId={CREATE_MODAL_TITLE_ID} />
       <ModalBody>
-        <CreatePanelLightSpeedAssist resource={resource} />
         {resource === "network-attachment-definition" ? (
           <CreateNadForm
             onCancel={onClose}
+            actionExtra={<CreatePanelLightSpeedAssist resource={resource} />}
             onCreated={(record) => {
               onNadCreated?.(record);
               onClose();
@@ -112,6 +112,7 @@ export default function NetworkTopologyCreatePanel({
         {resource === "user-defined-network" ? (
           <CreateUdnForm
             onCancel={onClose}
+            actionExtra={<CreatePanelLightSpeedAssist resource={resource} />}
             onCreated={(record) => {
               onUdnCreated?.(record);
               onClose();
@@ -121,6 +122,7 @@ export default function NetworkTopologyCreatePanel({
         {resource === "cluster-user-defined-network" ? (
           <CreateClusterUdnForm
             onCancel={onClose}
+            actionExtra={<CreatePanelLightSpeedAssist resource={resource} />}
             onCreated={(record) => {
               onCudnCreated?.(record);
               onClose();
@@ -130,6 +132,7 @@ export default function NetworkTopologyCreatePanel({
         {resource === "node-network-configuration-policy" ? (
           <CreateNncpForm
             onCancel={onClose}
+            actionExtra={<CreatePanelLightSpeedAssist resource={resource} />}
             onCreated={(record) => {
               onNncpCreated?.(record);
               onClose();
