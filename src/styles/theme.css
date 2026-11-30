@@ -4715,8 +4715,10 @@ html.dark .ocs-net-topo-panel__canvas {
   justify-content: flex-end;
 }
 
-/* Banner stays light in dark theme. Secondary buttons otherwise inherit pale blue on #f5f5f5. */
-.ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary {
+/* Banner stays light in dark theme. html.dark secondary buttons use pale blue (#b9dafc) that fails on #f5f5f5. */
+html.pf-v6-theme-dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary,
+html.dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary,
+.ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary {
   flex-shrink: 0;
   margin-inline-start: 4px;
   color: #151515;
@@ -4728,23 +4730,30 @@ html.dark .ocs-net-topo-panel__canvas {
   --pf-v6-c-button--m-secondary--Color: #151515;
   --pf-v6-c-button--m-secondary--BackgroundColor: #fff;
   --pf-v6-c-button--m-secondary--BorderColor: #6a6e73;
-  --pf-v6-c-button--hover--Color: #151515;
-  --pf-v6-c-button--hover--BackgroundColor: #f0f0f0;
-  --pf-v6-c-button--hover--BorderColor: #151515;
-  --pf-v6-c-button--m-secondary--hover--Color: #151515;
-  --pf-v6-c-button--m-secondary--hover--BackgroundColor: #f0f0f0;
-  --pf-v6-c-button--m-secondary--hover--BorderColor: #151515;
-  --pf-v6-c-button--focus--Color: #151515;
-  --pf-v6-c-button--m-secondary--focus--Color: #151515;
-  --pf-v6-c-button--active--Color: #151515;
-  --pf-v6-c-button--active--BackgroundColor: #e0e0e0;
-  --pf-v6-c-button--m-secondary--active--Color: #151515;
-  --pf-v6-c-button--m-secondary--active--BackgroundColor: #e0e0e0;
+  --pf-v6-c-button__icon--Color: #151515;
+  --pf-v6-c-button--m-secondary__icon--Color: #151515;
 }
 
-.ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary .pf-v6-svg-icon {
+html.pf-v6-theme-dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary:hover,
+html.dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary:hover,
+.ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary:hover,
+html.pf-v6-theme-dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary:focus,
+html.dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary:focus,
+.ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary:focus {
+  color: #151515;
+  background-color: #f0f0f0;
+  border-color: #151515;
+}
+
+html.pf-v6-theme-dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button .pf-v6-c-button__icon,
+html.dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button .pf-v6-c-button__icon,
+.ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button .pf-v6-c-button__icon,
+html.pf-v6-theme-dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button .pf-v6-svg,
+html.dark .ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button .pf-v6-svg,
+.ocs-back-to-prototypes-banner .ocs-back-to-prototypes-banner__reset.pf-v6-c-button .pf-v6-svg {
   color: #151515;
   fill: currentColor;
+  --pf-v6-c-button__icon--Color: #151515;
 }
 
 .ocs-back-to-prototypes-banner__reset-switch {
