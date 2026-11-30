@@ -66,8 +66,18 @@ import { attachmentsForNetwork, HOST_ROLE_LABELS } from "./topologyPerspective";
 import OvnNetworkPath from "./OvnNetworkPath";
 import ViewYamlModal from "./ViewYamlModal";
 import { TopologyLightSpeedAction } from "./TopologyLightSpeedAction";
-import { TopologyAiTroubleshootButton, TopologyAiTroubleshootModal } from "./TopologyAiTroubleshootModal";
+import { IssueExplain, type TopologyExplainIssue } from "./TopologyAiTroubleshootModal";
 import { mtuAppliedKey, useAppliedMtuKeys } from "./topologyMtuApplied";
+import {
+  healthForHostResource,
+  healthForLogicalNetwork,
+  healthForResourceLabel,
+  healthForWorkload,
+  healthIssueSummaryForHostResource,
+  healthIssueSummaryForLogicalNetwork,
+  healthIssueSummaryForWorkload,
+  type TopologyHealthState,
+} from "./topologyHealth";
 import { topologyLightspeedContext } from "./topologyLightspeed";
 import { useTopologyLightspeed } from "./useTopologyLightspeed";
 import { LightspeedAiAccuracyInline } from "../../../components/lightspeed/LightspeedLegalCopy";
@@ -184,6 +194,90 @@ function connectivityFromStatus(status: ResourceInstallStatus, objectLabel: stri
     label: "Degraded",
     color: "orange",
     reason: `${objectLabel} needs attention.`,
+  };
+}
+
+/** Drawer status uses the same sentence as the canvas tooltip. In-progress installs stay blue. */
+function connectivityFromCanvas(
+  status: ResourceInstallStatus,
+  objectLabel: string,
+  health: TopologyHealthState,
+  summary: string
+): ConnectivitySummary {
+  const labelHealth = healthForResourceLabel(objectLabel);
+  if (labelHealth === "error") {
+    return { label: "Unreachable", color: "red", reason: summary };
+  }
+  if (status === "creating" || status === "installing") {
+    return connectivityFromStatus(status, objectLabel);
+  }
+  if (status === "pending") {
+    return connectivityFromStatus(status, objectLabel);
+  }
+  if (status === "failed" || health === "error") {
+    return { label: "Unreachable", color: "red", reason: summary };
+  }
+  if (health === "warning" || labelHealth === "warning") {
+    return { label: "Degraded", color: "orange", reason: summary };
+  }
+  return connectivityFromStatus(status, objectLabel);
+}
+
+function installExplainIssue(label: string, status: ResourceInstallStatus): TopologyExplainIssue | null {
+  if (status === "configured") return null;
+  const failed = status === "failed";
+  const progressing = status === "creating" || status === "installing";
+  return {
+    id: `install-${label}-${status}`,
+    kind: "check",
+    summary: failed
+      ? `${label} reports a failed configuration state.`
+      : `${label} is not fully configured yet (${RESOURCE_INSTALL_STATUS_LABELS[status]}).`,
+    explanation: failed
+      ? `${label} did not reach a configured state. Traffic that depends on it can fail.`
+      : `${label} is ${RESOURCE_INSTALL_STATUS_LABELS[status].toLowerCase()} and is not ready for traffic yet.`,
+    check: failed
+      ? "Review the NodeNetworkConfigurationPolicy for this object. Leave the cluster unchanged until the policy shows why the install failed."
+      : "Wait for the install to finish. If it stays pending, review the NodeNetworkConfigurationPolicy before changing it.",
+  };
+}
+
+function labelConnectivityIssue(label: string, bondUnhealthy: boolean): TopologyExplainIssue | null {
+  const labelHealth = healthForResourceLabel(label);
+  if (labelHealth !== "error" && labelHealth !== "warning") return null;
+  if (labelHealth === "warning" && bondUnhealthy) return null;
+  const unreachable = labelHealth === "error";
+  return {
+    id: `connectivity-${label}`,
+    kind: "check",
+    summary: unreachable
+      ? `Unreachable: ${label} has a critical connectivity issue.`
+      : `Degraded: ${label} needs attention.`,
+    explanation: unreachable
+      ? `${label} is marked unreachable. Traffic on this path can drop.`
+      : `${label} is degraded and needs attention before it is treated as healthy.`,
+    check: unreachable
+      ? `Confirm ${label} is up on this worker and that its path to the integration bridge is connected.`
+      : `Review ${label} on this worker before treating it as healthy.`,
+  };
+}
+
+function bondExplainIssue(model: BondHealthModel): TopologyExplainIssue | null {
+  if (model.aggregateStatus === "healthy") return null;
+  const unhealthy = model.members.filter((member) => member.status !== "configured" || member.lacpState === "detached");
+  const memberNote = unhealthy.length > 0 ? ` (${unhealthy.map((member) => member.label).join(", ")} unhealthy)` : "";
+  const memberDetail =
+    unhealthy.length > 0
+      ? unhealthy
+          .map((member) => `${member.label} is ${RESOURCE_INSTALL_STATUS_LABELS[member.status]}, LACP ${member.lacpState}`)
+          .join(". ")
+      : `${model.bondLabel} is ${model.aggregateStatus}.`;
+  return {
+    id: `bond-${model.bondLabel}`,
+    kind: "check",
+    summary: `Bond ${model.bondLabel} is ${model.aggregateStatus}${memberNote}.`,
+    explanation: `${model.bondLabel} uses ${model.mode}. ${memberDetail}.`,
+    check: "Check the member state on the worker. Do not change the bond mode until you confirm which member failed.",
   };
 }
 
@@ -358,47 +452,30 @@ function StatusHealthBanner({
   label,
   policyPath,
   policyName,
-  troubleshootContextKey,
 }: {
   status: ResourceInstallStatus;
   label: string;
   policyPath?: string;
   policyName?: string;
-  troubleshootContextKey?: string;
 }) {
-  if (status === "configured") return null;
-  const isFailed = status === "failed";
+  const issue = installExplainIssue(label, status);
+  if (!issue) return null;
+  const variant = status === "failed" ? "danger" : status === "creating" || status === "installing" ? "info" : "warning";
+  const title =
+    status === "failed" ? "Configuration failed" : status === "creating" || status === "installing" ? "Configuration in progress" : "Configuration pending";
   return (
-    <Alert
-      isInline
-      variant={isFailed ? "danger" : "warning"}
-      title={isFailed ? "Configuration failed" : "Configuration pending"}
-      className="ocs-pf-topo-sidepanel__health"
-    >
-      {isFailed
-        ? `${label} reports a failed configuration state.`
-        : `${label} is not fully configured yet (${RESOURCE_INSTALL_STATUS_LABELS[status]}).`}
-      <Flex spaceItems={{ default: "spaceItemsSm" }} className="pf-v6-u-mt-sm" flexWrap={{ default: "wrap" }}>
-        {policyPath ? (
+    <Alert isInline variant={variant} title={title} className="ocs-pf-topo-sidepanel__health">
+      {issue.summary}
+      {policyPath ? (
+        <Flex spaceItems={{ default: "spaceItemsSm" }} className="pf-v6-u-mt-sm" flexWrap={{ default: "wrap" }}>
           <FlexItem>
             <Link to={policyPath} className="pf-v6-c-button pf-m-link pf-m-inline">
               {configurationPolicyLinkLabel(policyName)}
             </Link>
           </FlexItem>
-        ) : null}
-        {troubleshootContextKey ? (
-          <FlexItem>
-            <TopologyLightSpeedAction
-              contextKey={troubleshootContextKey}
-              intent="troubleshoot"
-              variant="link"
-              isInline
-            >
-              Troubleshoot with LightSpeed
-            </TopologyLightSpeedAction>
-          </FlexItem>
-        ) : null}
-      </Flex>
+        </Flex>
+      ) : null}
+      <IssueExplain issue={issue} />
     </Alert>
   );
 }
@@ -431,12 +508,17 @@ function PolicyPathFacts({ label }: { label: string }) {
 
 function MtuMismatchAlerts({ warnings }: { warnings: MtuMismatchWarning[] }) {
   const applied = useAppliedMtuKeys();
-  const { networkingRelease } = usePrototypeDemo();
-  const [explainOpen, setExplainOpen] = useState(false);
   const visible = warnings.filter((warning) => !applied.includes(mtuAppliedKey(warning)));
   if (visible.length === 0) return null;
   const title =
     visible.length === 1 ? "MTU mismatch (1 network)" : `MTU mismatch (${visible.length} networks)`;
+  const issue: TopologyExplainIssue = {
+    id: `mtu-${visible.map(mtuAppliedKey).join(",")}`,
+    kind: "mtu",
+    summary:
+      "The selected resource reports an MTU mismatch. Traffic can drop where the interface MTU and the network MTU disagree.",
+    warnings: visible,
+  };
   return (
     <>
       <Alert
@@ -456,14 +538,7 @@ function MtuMismatchAlerts({ warnings }: { warnings: MtuMismatchWarning[] }) {
           ))}
         </ul>
       </Alert>
-      {networkingRelease === "5.2" ? (
-        <div className="ocs-pf-topo-sidepanel__lightspeed-inline pf-v6-u-mt-sm">
-          <TopologyAiTroubleshootButton onClick={() => setExplainOpen(true)} />
-        </div>
-      ) : null}
-      {networkingRelease === "5.2" ? (
-        <TopologyAiTroubleshootModal warnings={visible} isOpen={explainOpen} onClose={() => setExplainOpen(false)} />
-      ) : null}
+      <IssueExplain issue={issue} />
     </>
   );
 }
@@ -1017,7 +1092,7 @@ export default function TopologyDetailPanel({
       groupId: data.groupId,
       label: data.resource.label,
     };
-    const needsHealth = data.status === "pending" || data.status === "failed" || data.status === "creating";
+    const needsHealth = data.status !== "configured";
     const related = data.resource.related ?? [];
     const peerResources =
       groups.find((g) => g.id === data.groupId)?.resources.filter((r) => r.id !== data.resource.id) ?? [];
@@ -1034,7 +1109,9 @@ export default function TopologyDetailPanel({
         ? (interfaceId: string) => onUnassignInterface(data.resource.id, interfaceId)
         : undefined;
     const hostYaml = yamlForHostResource(data.resource, data.groupHostname);
-    const connectivity = connectivityFromStatus(data.status, data.resource.label);
+    const hostHealth = healthForHostResource(data.resource, data.groupId, dataScale);
+    const hostSummary = healthIssueSummaryForHostResource(data.resource, data.groupId, dataScale);
+    const connectivity = connectivityFromCanvas(data.status, data.resource.label, hostHealth, hostSummary);
     const nncpLineage = resolveNncpLineageForBridge(data.resource);
     const bondHealth = data.hostRole === "bond" ? resolveBondHealth(data.groupId, data.resource.label) : null;
     const mtuWarnings = findMtuMismatchesForInterface(
@@ -1045,14 +1122,8 @@ export default function TopologyDetailPanel({
       dataScale
     );
     const bondUnhealthy = bondHealth ? bondHealth.aggregateStatus !== "healthy" : false;
-    const configFailedContext = topologyLightspeedContext(
-      "config-failed",
-      data.resource.label,
-      data.status
-    );
-    const bondDiagnoseContext = bondHealth
-      ? topologyLightspeedContext("bond", bondHealth.bondLabel, data.groupShortName)
-      : undefined;
+    const connectivityIssue = labelConnectivityIssue(data.resource.label, bondUnhealthy);
+    const bondIssue = bondHealth ? bondExplainIssue(bondHealth) : null;
     const observeContext = topologyLightspeedContext("observe", data.resource.label);
     const yamlReviewContext = topologyLightspeedContext("yaml-review", data.resource.label);
     const relatedPeers =
@@ -1111,30 +1182,28 @@ export default function TopologyDetailPanel({
                   label={data.resource.label}
                   policyPath={nncpLineage?.nncpPath ?? NNCP_LIST_PATH}
                   policyName={nncpLineage?.nncpName}
-                  troubleshootContextKey={configFailedContext}
                 />
               ) : null}
-              {bondUnhealthy && bondHealth ? (
+              {connectivityIssue ? (
+                <Alert
+                  isInline
+                  variant={healthForResourceLabel(data.resource.label) === "error" ? "danger" : "warning"}
+                  title={healthForResourceLabel(data.resource.label) === "error" ? "Unreachable" : "Degraded"}
+                  className="ocs-pf-topo-sidepanel__health"
+                >
+                  {connectivityIssue.summary}
+                  <IssueExplain issue={connectivityIssue} />
+                </Alert>
+              ) : null}
+              {bondIssue && bondHealth ? (
                 <Alert
                   isInline
                   variant={bondHealth.aggregateStatus === "down" ? "danger" : "warning"}
-                  title="Bond degraded"
+                  title={bondHealth.aggregateStatus === "down" ? "Bond down" : "Bond degraded"}
                   className="ocs-pf-topo-sidepanel__health"
                 >
-                  {bondHealth.bondLabel} has {bondHealth.members.filter((m) => m.status !== "configured").length} unhealthy
-                  member{bondHealth.members.filter((m) => m.status !== "configured").length === 1 ? "" : "s"}.
-                  {bondDiagnoseContext ? (
-                    <div className="ocs-pf-topo-sidepanel__lightspeed-inline pf-v6-u-mt-sm">
-                      <TopologyLightSpeedAction
-                        contextKey={bondDiagnoseContext}
-                        intent="troubleshoot"
-                        variant="link"
-                        isInline
-                      >
-                        Troubleshoot with LightSpeed
-                      </TopologyLightSpeedAction>
-                    </div>
-                  ) : null}
+                  {bondIssue.summary}
+                  <IssueExplain issue={bondIssue} />
                 </Alert>
               ) : null}
               <MtuMismatchAlerts warnings={mtuWarnings} />
@@ -1360,7 +1429,11 @@ export default function TopologyDetailPanel({
     const needsHealth = data.status !== "configured";
     const assignedWorkers = workerCatalog.filter((w) => assigned.includes(w.id));
     const workloads = attachmentsForNetwork(resource.label, resource.id, dataScale);
-    const connectivity = connectivityFromStatus(data.status, resource.label);
+    const networkHealth = healthForLogicalNetwork(resource);
+    const networkSummary = healthIssueSummaryForLogicalNetwork(resource);
+    const connectivity = connectivityFromCanvas(data.status, resource.label, networkHealth, networkSummary);
+    const networkConnectivityIssue = labelConnectivityIssue(resource.label, false);
+    const networkInstallIssue = installExplainIssue(resource.label, data.status);
     const mtuWarnings = findMtuMismatchesForNetwork(resource.label, assigned, groups, dataScale);
     const networkYaml = yamlForLogicalNetwork(resource);
     const deleteImpactContext = topologyLightspeedContext("delete-impact", resource.label, data.kind);
@@ -1410,27 +1483,29 @@ export default function TopologyDetailPanel({
           networkPath: networkPathTab,
           health: (
             <>
-              {needsHealth ? (
+              {needsHealth && networkInstallIssue ? (
                 <Alert
                   isInline
                   isExpandable
-                  variant="warning"
+                  variant={data.status === "failed" ? "danger" : data.status === "creating" || data.status === "installing" ? "info" : "warning"}
                   title="Network readiness"
                   toggleAriaLabel="Network readiness details"
                   className="ocs-pf-topo-sidepanel__health"
                 >
                   {resource.label} is {RESOURCE_INSTALL_STATUS_LABELS[data.status].toLowerCase()}. Assign workers and
                   verify bridges before production use.
-                  <div className="ocs-pf-topo-sidepanel__lightspeed-inline pf-v6-u-mt-sm">
-                    <TopologyLightSpeedAction
-                      contextKey={topologyLightspeedContext("config-failed", resource.label, data.status)}
-                      intent="troubleshoot"
-                      variant="link"
-                      isInline
-                    >
-                      Troubleshoot with LightSpeed
-                    </TopologyLightSpeedAction>
-                  </div>
+                  <IssueExplain issue={networkInstallIssue} />
+                </Alert>
+              ) : null}
+              {networkConnectivityIssue ? (
+                <Alert
+                  isInline
+                  variant={healthForResourceLabel(resource.label) === "error" ? "danger" : "warning"}
+                  title={healthForResourceLabel(resource.label) === "error" ? "Unreachable" : "Degraded"}
+                  className="ocs-pf-topo-sidepanel__health"
+                >
+                  {networkConnectivityIssue.summary}
+                  <IssueExplain issue={networkConnectivityIssue} />
                 </Alert>
               ) : null}
               <MtuMismatchAlerts warnings={mtuWarnings} />
@@ -1650,12 +1725,29 @@ export default function TopologyDetailPanel({
     const workloadYaml = yamlForWorkload(attachment.label, attachment.namespace, attachment.kind);
     const workloadObserveContext = topologyLightspeedContext("observe", attachment.label);
     const workloadYamlReviewContext = topologyLightspeedContext("yaml-review", attachment.label);
+    const workloadHealth = healthForWorkload(attachment);
+    const workloadSummary = healthIssueSummaryForWorkload(attachment);
     const connectivity: ConnectivitySummary =
-      attachment.status === "Running"
-        ? { label: "Healthy", color: "green", reason: `${attachment.label} is running.` }
-        : attachment.status === "Failed"
-          ? { label: "Unreachable", color: "red", reason: `${attachment.label} failed.` }
-          : { label: "Degraded", color: "orange", reason: `${attachment.label} is pending.` };
+      workloadHealth === "error"
+        ? { label: "Unreachable", color: "red", reason: workloadSummary }
+        : workloadHealth === "warning"
+          ? { label: "Degraded", color: "orange", reason: workloadSummary }
+          : attachment.status === "Running"
+            ? { label: "Healthy", color: "green", reason: workloadSummary }
+            : { label: "Pending", color: "grey", reason: workloadSummary };
+    const workloadIssue: TopologyExplainIssue | null =
+      workloadHealth === "healthy"
+        ? null
+        : {
+            id: `workload-${attachment.id}`,
+            kind: "check",
+            summary: workloadSummary,
+            explanation: workloadSummary,
+            check:
+              attachment.status === "Failed"
+                ? `Check the attachment for ${attachment.label} on ${attachment.networkLabel} in ${attachment.namespace}.`
+                : `Check ${attachment.label} in ${attachment.namespace} and the network ${attachment.networkLabel}.`,
+          };
 
     return (
       <div className="ocs-pf-topo-sidepanel">
@@ -1687,27 +1779,23 @@ export default function TopologyDetailPanel({
         />
         {renderTabs({
           networkPath: networkPathTab,
-          health:
-            attachment.status !== "Running" ? (
-              <Alert
-                isInline
-                variant={attachment.status === "Failed" ? "danger" : "warning"}
-                title={attachment.status === "Failed" ? "Workload failed" : "Workload pending"}
-                className="ocs-pf-topo-sidepanel__health"
-              >
-                {attachment.label} is {attachment.status.toLowerCase()} on {attachment.networkLabel}.
-                <div className="ocs-pf-topo-sidepanel__lightspeed-inline pf-v6-u-mt-sm">
-                  <TopologyLightSpeedAction
-                    contextKey={topologyLightspeedContext("config-failed", attachment.label, attachment.status)}
-                    intent="troubleshoot"
-                    variant="link"
-                    isInline
-                  >
-                    Troubleshoot with LightSpeed
-                  </TopologyLightSpeedAction>
-                </div>
-              </Alert>
-            ) : null,
+          health: workloadIssue ? (
+            <Alert
+              isInline
+              variant={workloadHealth === "error" ? "danger" : "warning"}
+              title={
+                workloadHealth === "error"
+                  ? "Unreachable"
+                  : attachment.status === "Pending"
+                    ? "Workload pending"
+                    : "Degraded"
+              }
+              className="ocs-pf-topo-sidepanel__health"
+            >
+              {workloadIssue.summary}
+              <IssueExplain issue={workloadIssue} />
+            </Alert>
+          ) : null,
           details: (
             <>
               <DescriptionList isCompact className="ocs-pf-topo-sidepanel__dl">
@@ -1745,16 +1833,7 @@ export default function TopologyDetailPanel({
                   <DescriptionListDescription>
                     <Tooltip content={connectivity.reason}>
                       <span className="ocs-pf-topo-sidepanel__status-value">
-                        <Label
-                          isCompact
-                          color={
-                            attachment.status === "Running"
-                              ? "green"
-                              : attachment.status === "Failed"
-                                ? "red"
-                                : "orange"
-                          }
-                        >
+                        <Label isCompact color={connectivity.color}>
                           {attachment.status}
                         </Label>
                         <Content component="small" className="ocs-pf-topo-sidepanel__muted pf-v6-u-display-block">
