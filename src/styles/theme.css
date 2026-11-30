@@ -1411,7 +1411,7 @@ html:not(.dark) .ocs-console-sidebar .pf-v6-c-nav {
 }
 
 .ocs-networking-tech-preview-alert {
-  margin-bottom: var(--pf-t--global--spacer--lg);
+  margin-bottom: 0;
 }
 
 /**
@@ -4715,9 +4715,36 @@ html.dark .ocs-net-topo-panel__canvas {
   justify-content: flex-end;
 }
 
-.ocs-back-to-prototypes-banner__reset {
+/* Banner stays light in dark theme. Secondary buttons otherwise inherit pale blue on #f5f5f5. */
+.ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary {
   flex-shrink: 0;
   margin-inline-start: 4px;
+  color: #151515;
+  background-color: #fff;
+  border-color: #6a6e73;
+  --pf-v6-c-button--Color: #151515;
+  --pf-v6-c-button--BackgroundColor: #fff;
+  --pf-v6-c-button--BorderColor: #6a6e73;
+  --pf-v6-c-button--m-secondary--Color: #151515;
+  --pf-v6-c-button--m-secondary--BackgroundColor: #fff;
+  --pf-v6-c-button--m-secondary--BorderColor: #6a6e73;
+  --pf-v6-c-button--hover--Color: #151515;
+  --pf-v6-c-button--hover--BackgroundColor: #f0f0f0;
+  --pf-v6-c-button--hover--BorderColor: #151515;
+  --pf-v6-c-button--m-secondary--hover--Color: #151515;
+  --pf-v6-c-button--m-secondary--hover--BackgroundColor: #f0f0f0;
+  --pf-v6-c-button--m-secondary--hover--BorderColor: #151515;
+  --pf-v6-c-button--focus--Color: #151515;
+  --pf-v6-c-button--m-secondary--focus--Color: #151515;
+  --pf-v6-c-button--active--Color: #151515;
+  --pf-v6-c-button--active--BackgroundColor: #e0e0e0;
+  --pf-v6-c-button--m-secondary--active--Color: #151515;
+  --pf-v6-c-button--m-secondary--active--BackgroundColor: #e0e0e0;
+}
+
+.ocs-back-to-prototypes-banner__reset.pf-v6-c-button.pf-m-secondary .pf-v6-svg-icon {
+  color: #151515;
+  fill: currentColor;
 }
 
 .ocs-back-to-prototypes-banner__reset-switch {

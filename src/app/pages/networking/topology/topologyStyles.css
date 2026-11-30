@@ -1222,8 +1222,8 @@
 }
 
 .ocs-net-topo-page > .pf-v6-c-page__main-section > .pf-v6-l-flex > .pf-v6-l-flex,
-.ocs-net-topo-page .ocs-networking-above-title,
-.ocs-net-topo-page .ocs-net-topo-page-desc {
+.ocs-net-topo-page .ocs-net-topo-page-desc,
+.ocs-net-topo-page .ocs-networking-tech-preview-alert {
   flex-shrink: 0;
 }
 

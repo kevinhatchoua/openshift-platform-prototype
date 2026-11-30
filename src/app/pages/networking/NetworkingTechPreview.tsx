@@ -9,7 +9,7 @@ export function NetworkingTechPreviewLabel() {
   );
 }
 
-/** Page-top tech preview notice for Networking → Topology (OCP console handoff pattern). */
+/** Tech preview notice under the page title and description. */
 export function NetworkingTopologyTechPreviewAlert() {
   return (
     <Alert

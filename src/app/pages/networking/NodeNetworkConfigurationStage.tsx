@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Content } from "@patternfly/react-core";
+import { Button, Content, Flex, FlexItem } from "@patternfly/react-core";
 import { useToast } from "../../contexts/ToastContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import NetworkTopologyPanel from "./NetworkTopologyPanel";
@@ -16,6 +16,7 @@ import { nadDetailPath } from "./networkingMockData";
 import NmStateOperatorBlockedState from "./NmStateOperatorBlockedState";
 import { NetworkingPageShell } from "./networkingShared";
 import { NetworkingTopologyTechPreviewAlert } from "./NetworkingTechPreview";
+import { MigrationReviewModal } from "./MigrationReviewModal";
 import { useNmStateDependencyBlocked } from "./useNmStateDependencyBlocked";
 import { useNetworkTopologyState } from "./networkTopologyState";
 import { useNodeNetworkConfigurationCreate } from "./useNodeNetworkConfigurationCreate";
@@ -58,6 +59,7 @@ export default function NodeNetworkConfigurationStage({
     applyResourceLifecycleAction,
   } = useNetworkTopologyState();
   const [workerNodeModalOpen, setWorkerNodeModalOpen] = useState(false);
+  const [migrationReviewOpen, setMigrationReviewOpen] = useState(false);
   const [workerRemovalTarget, setWorkerRemovalTarget] = useState<WorkerNodeRemovalTarget | null>(null);
   const [activeCreateResource, setActiveCreateResource] = useState<NetworkCreateResource | null>(null);
 
@@ -215,6 +217,7 @@ export default function NodeNetworkConfigurationStage({
         onClose={() => setWorkerRemovalTarget(null)}
         onConfirm={confirmRemoveWorkerGroup}
       />
+      <MigrationReviewModal isOpen={migrationReviewOpen} onClose={() => setMigrationReviewOpen(false)} />
     </>
   );
 
@@ -225,21 +228,32 @@ export default function NodeNetworkConfigurationStage({
           title="Network configuration"
           path="/networking/topology"
           className="ocs-net-topo-page"
-          aboveTitle={<NetworkingTopologyTechPreviewAlert />}
           createButton={
             networkingRelease === "5.2" ? (
-              <NetworkResourceCreateDropdown
-                onSelect={(resource) => {
-                  setActiveCreateResource(resource);
-                  openFormWizard();
-                }}
-              />
+              <Flex spaceItems={{ default: "spaceItemsSm" }} alignItems={{ default: "alignItemsCenter" }}>
+                <FlexItem>
+                  <Button variant="secondary" onClick={() => setMigrationReviewOpen(true)}>
+                    Migration review
+                  </Button>
+                </FlexItem>
+                <FlexItem>
+                  <NetworkResourceCreateDropdown
+                    onSelect={(resource) => {
+                      setActiveCreateResource(resource);
+                      openFormWizard();
+                    }}
+                  />
+                </FlexItem>
+              </Flex>
             ) : undefined
           }
           extraHeader={
-            <Content component="p" className="ocs-net-topo-page-desc">
-              See how this cluster network is configured and where traffic is allowed. Right-click the canvas for additional actions.
-            </Content>
+            <>
+              <Content component="p" className="ocs-net-topo-page-desc">
+                See how this cluster network is configured and where traffic is allowed. Right-click the canvas for additional actions.
+              </Content>
+              <NetworkingTopologyTechPreviewAlert />
+            </>
           }
         >
           {panel}

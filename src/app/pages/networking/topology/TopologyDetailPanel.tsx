@@ -66,6 +66,8 @@ import { attachmentsForNetwork, HOST_ROLE_LABELS } from "./topologyPerspective";
 import OvnNetworkPath from "./OvnNetworkPath";
 import ViewYamlModal from "./ViewYamlModal";
 import { TopologyLightSpeedAction } from "./TopologyLightSpeedAction";
+import { TopologyAiTroubleshootButton, TopologyAiTroubleshootModal } from "./TopologyAiTroubleshootModal";
+import { mtuAppliedKey, useAppliedMtuKeys } from "./topologyMtuApplied";
 import { topologyLightspeedContext } from "./topologyLightspeed";
 import { useTopologyLightspeed } from "./useTopologyLightspeed";
 import { LightspeedAiAccuracyInline } from "../../../components/lightspeed/LightspeedLegalCopy";
@@ -427,43 +429,42 @@ function PolicyPathFacts({ label }: { label: string }) {
   );
 }
 
-function MtuMismatchAlerts({
-  warnings,
-  diagnoseContextKey,
-}: {
-  warnings: MtuMismatchWarning[];
-  diagnoseContextKey?: string;
-}) {
-  if (warnings.length === 0) return null;
+function MtuMismatchAlerts({ warnings }: { warnings: MtuMismatchWarning[] }) {
+  const applied = useAppliedMtuKeys();
+  const { networkingRelease } = usePrototypeDemo();
+  const [explainOpen, setExplainOpen] = useState(false);
+  const visible = warnings.filter((warning) => !applied.includes(mtuAppliedKey(warning)));
+  if (visible.length === 0) return null;
   const title =
-    warnings.length === 1
-      ? "MTU mismatch (1 network)"
-      : `MTU mismatch (${warnings.length} networks)`;
+    visible.length === 1 ? "MTU mismatch (1 network)" : `MTU mismatch (${visible.length} networks)`;
   return (
-    <Alert
-      isInline
-      isExpandable
-      variant="warning"
-      title={title}
-      toggleAriaLabel={`${title} details`}
-      className="ocs-pf-topo-sidepanel__health"
-    >
-      <ul className="ocs-pf-topo-sidepanel__alert-list">
-        {warnings.map((warning) => (
-          <li key={`${warning.resourceId}-${warning.networkLabel}`}>
-            {warning.interfaceLabel} on {warning.workerLabel} is MTU {warning.interfaceMtu}, but{" "}
-            <strong>{warning.networkLabel}</strong> expects MTU {warning.networkMtu}.
-          </li>
-        ))}
-      </ul>
-      {diagnoseContextKey ? (
+    <>
+      <Alert
+        isInline
+        isExpandable
+        variant="warning"
+        title={title}
+        toggleAriaLabel={`${title} details`}
+        className="ocs-pf-topo-sidepanel__health"
+      >
+        <ul className="ocs-pf-topo-sidepanel__alert-list">
+          {visible.map((warning) => (
+            <li key={mtuAppliedKey(warning)}>
+              {warning.interfaceLabel} on {warning.workerLabel} is MTU {warning.interfaceMtu}, but{" "}
+              <strong>{warning.networkLabel}</strong> expects MTU {warning.networkMtu}.
+            </li>
+          ))}
+        </ul>
+      </Alert>
+      {networkingRelease === "5.2" ? (
         <div className="ocs-pf-topo-sidepanel__lightspeed-inline pf-v6-u-mt-sm">
-          <TopologyLightSpeedAction contextKey={diagnoseContextKey} intent="troubleshoot" variant="link" isInline>
-            Troubleshoot with LightSpeed
-          </TopologyLightSpeedAction>
+          <TopologyAiTroubleshootButton onClick={() => setExplainOpen(true)} />
         </div>
       ) : null}
-    </Alert>
+      {networkingRelease === "5.2" ? (
+        <TopologyAiTroubleshootModal warnings={visible} isOpen={explainOpen} onClose={() => setExplainOpen(false)} />
+      ) : null}
+    </>
   );
 }
 
@@ -1049,13 +1050,6 @@ export default function TopologyDetailPanel({
       data.resource.label,
       data.status
     );
-    const mtuDiagnoseContext = topologyLightspeedContext(
-      "mtu",
-      data.resource.id,
-      data.resource.label,
-      data.groupShortName,
-      String(mtuWarnings.length)
-    );
     const bondDiagnoseContext = bondHealth
       ? topologyLightspeedContext("bond", bondHealth.bondLabel, data.groupShortName)
       : undefined;
@@ -1143,7 +1137,7 @@ export default function TopologyDetailPanel({
                   ) : null}
                 </Alert>
               ) : null}
-              <MtuMismatchAlerts warnings={mtuWarnings} diagnoseContextKey={mtuDiagnoseContext} />
+              <MtuMismatchAlerts warnings={mtuWarnings} />
             </>
           ),
           details: (
@@ -1370,13 +1364,6 @@ export default function TopologyDetailPanel({
     const mtuWarnings = findMtuMismatchesForNetwork(resource.label, assigned, groups, dataScale);
     const networkYaml = yamlForLogicalNetwork(resource);
     const deleteImpactContext = topologyLightspeedContext("delete-impact", resource.label, data.kind);
-    const networkMtuContext = topologyLightspeedContext(
-      "mtu",
-      resource.id,
-      resource.label,
-      "assigned-workers",
-      String(mtuWarnings.length)
-    );
     const networkObserveContext = topologyLightspeedContext("observe", resource.label);
     const networkYamlReviewContext = topologyLightspeedContext("yaml-review", resource.label);
     const handleAttach =
@@ -1446,7 +1433,7 @@ export default function TopologyDetailPanel({
                   </div>
                 </Alert>
               ) : null}
-              <MtuMismatchAlerts warnings={mtuWarnings} diagnoseContextKey={networkMtuContext} />
+              <MtuMismatchAlerts warnings={mtuWarnings} />
             </>
           ),
           details: (

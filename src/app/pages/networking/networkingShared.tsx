@@ -24,7 +24,6 @@ export function NetworkingPageShell({
   createButton,
   children,
   extraHeader,
-  aboveTitle,
   breadcrumbExtra,
   className,
 }: {
@@ -36,7 +35,6 @@ export function NetworkingPageShell({
   createButton?: ReactNode;
   children: ReactNode;
   extraHeader?: ReactNode;
-  aboveTitle?: ReactNode;
   breadcrumbExtra?: { label: string; path?: string }[];
   className?: string;
 }) {
@@ -52,7 +50,6 @@ export function NetworkingPageShell({
           ]}
         >
           <Flex direction={{ default: "column" }} gap={{ default: "gapLg" }} flexWrap={{ default: "nowrap" }}>
-            {aboveTitle ? <div className="ocs-networking-above-title">{aboveTitle}</div> : null}
             <Flex
               alignItems={{ default: "alignItemsCenter" }}
               justifyContent={{ default: "justifyContentSpaceBetween" }}
