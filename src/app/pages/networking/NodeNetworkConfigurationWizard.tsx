@@ -1,12 +1,12 @@
 import { useState } from "react";
 import {
+  Button,
   Content,
   DescriptionList,
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
   Flex,
-  FlexItem,
   Form,
   FormGroup,
   FormSelect,
@@ -14,7 +14,6 @@ import {
   Modal,
   TextInput,
   Wizard,
-  WizardFooter,
   WizardFooterWrapper,
   WizardHeader,
   WizardStep,
@@ -132,24 +131,22 @@ function NncWizardFooter() {
       <Flex
         gap={{ default: "gapMd" }}
         alignItems={{ default: "alignItemsCenter" }}
+        justifyContent={{ default: "justifyContentSpaceBetween" }}
         flexWrap={{ default: "wrap" }}
-        className="ocs-nnc-wizard-footer__actions pf-v6-u-width-100"
+        className="ocs-nnc-wizard-footer__inner pf-v6-u-width-100"
       >
-        <FlexItem>
-          <WizardFooter
-            activeStep={activeStep}
-            onNext={goToNextStep}
-            onBack={goToPrevStep}
-            onClose={close}
-            isBackDisabled={isFirstStep}
-            nextButtonText={isReview ? "Create" : "Next"}
-            backButtonText="Back"
-            cancelButtonText="Cancel"
-          />
-        </FlexItem>
-        <FlexItem>
-          <CreateLightSpeedAssist resource="node-network-configuration" />
-        </FlexItem>
+        <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }} flexWrap={{ default: "wrap" }}>
+          <Button variant="secondary" isDisabled={isFirstStep} onClick={goToPrevStep}>
+            Back
+          </Button>
+          <Button variant="primary" onClick={() => void goToNextStep()}>
+            {isReview ? "Create" : "Next"}
+          </Button>
+          <Button variant="link" onClick={close}>
+            Cancel
+          </Button>
+        </Flex>
+        <CreateLightSpeedAssist resource="node-network-configuration" />
       </Flex>
     </WizardFooterWrapper>
   );

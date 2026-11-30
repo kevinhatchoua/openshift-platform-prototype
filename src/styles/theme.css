@@ -3291,8 +3291,29 @@ html.dark .ocs-net-topo-panel__stage .ocs-net-topo-create-drawer.pf-v6-c-drawer_
 }
 
 .ocs-nnc-create-modal .pf-v6-c-wizard {
-  height: min(40rem, calc(100dvh - 6rem));
+  height: auto;
+  max-height: min(40rem, calc(100dvh - 6rem));
   min-height: 0;
+}
+
+.ocs-nnc-create-modal .pf-v6-c-wizard__outer-wrap {
+  min-height: 0;
+}
+
+.ocs-nnc-create-modal .pf-v6-c-wizard__inner-wrap {
+  align-items: flex-start;
+}
+
+.ocs-nnc-create-modal .pf-v6-c-wizard__main {
+  flex: 0 1 auto;
+}
+
+.ocs-nnc-create-modal .ocs-nnc-wizard-footer.pf-v6-c-wizard__footer {
+  padding-block: var(--pf-t--global--spacer--md);
+}
+
+.ocs-nnc-create-modal .ocs-nnc-wizard-footer__inner {
+  gap: var(--pf-t--global--spacer--md);
 }
 
 .ocs-nnc-create-modal .pf-v6-c-wizard__close {
