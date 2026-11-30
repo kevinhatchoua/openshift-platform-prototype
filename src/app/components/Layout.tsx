@@ -51,6 +51,7 @@ import ConsoleNotificationDrawer, { NotificationBell } from "./ConsoleNotificati
 import NamespaceBar from "./NamespaceBar";
 import { ConsoleProjectProvider } from "../contexts/ConsoleProjectContext";
 import { usePermissions } from "../contexts/PermissionsContext";
+import { usePrototypeDemo } from "../contexts/PrototypeDemoContext";
 import { useChat } from "../contexts/ChatContext";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { useToast } from "../contexts/ToastContext";
@@ -296,6 +297,8 @@ export default function Layout() {
   const { impersonatedUser, setImpersonatedUser } = usePermissions();
 
   const { isOpen: isAIOpen } = useChat();
+  const { olsRelease } = usePrototypeDemo();
+  const lightspeedIconOnly = olsRelease === "5.1";
 
   const { favorites } = useFavorites();
 
@@ -346,16 +349,26 @@ export default function Layout() {
       </MastheadMain>
       <MastheadContent>
         <Toolbar id="layout-masthead-toolbar-end" ouiaId="layout-masthead-toolbar-end" isFullHeight>
-          <ToolbarContent alignItems="center">
+          <ToolbarContent
+            alignItems="center"
+            className={lightspeedIconOnly ? undefined : "ocs-masthead-toolbar--center"}
+          >
+            {lightspeedIconOnly ? null : (
+              <ToolbarItem className="ocs-masthead-lightspeed-item ocs-masthead-lightspeed-item--center" alignSelf="center">
+                <MastheadLightspeedBar />
+              </ToolbarItem>
+            )}
             <ToolbarGroup
               className="ocs-masthead-toolbar-group"
               gap={{ default: "gapSm" }}
               align={{ default: "alignEnd" }}
               alignItems="center"
             >
-              <ToolbarItem className="ocs-masthead-lightspeed-item ocs-masthead-toolbar-item">
-                <MastheadLightspeedBar />
-              </ToolbarItem>
+              {lightspeedIconOnly ? (
+                <ToolbarItem className="ocs-masthead-lightspeed-item ocs-masthead-toolbar-item">
+                  <MastheadLightspeedBar />
+                </ToolbarItem>
+              ) : null}
               <ToolbarItem className="ocs-masthead-toolbar-item">
                 <MastheadIconButton label="Application launcher" icon={<ThIcon aria-hidden />} />
               </ToolbarItem>

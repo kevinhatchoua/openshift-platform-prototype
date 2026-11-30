@@ -4,6 +4,7 @@ import PaperPlaneIcon from "@patternfly/react-icons/dist/esm/icons/paper-plane-i
 import RobotIcon from "@patternfly/react-icons/dist/esm/icons/robot-icon";
 import { useChat } from "../../contexts/ChatContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
+import { OpenShiftLightspeedIcon } from "./OpenShiftLightspeedIcon";
 import LightspeedModeMenu from "./LightspeedModeMenu";
 import {
   LIGHTSPEED_BAR_PLACEHOLDER,
@@ -23,7 +24,7 @@ export default function MastheadLightspeedBar() {
   const [expanded, setExpanded] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const iconMode = true;
+  const iconMode = olsRelease === "5.1";
   const showMode = olsRelease === "5.1";
   const placeholder = showMode ? LIGHTSPEED_CHAT_MODES[chatMode].barPlaceholder : LIGHTSPEED_BAR_PLACEHOLDER;
   const suggestions = useMemo(
@@ -87,22 +88,26 @@ export default function MastheadLightspeedBar() {
   return (
     <form
       ref={formRef}
-      className="ocs-masthead-lightspeed"
+      className={iconMode ? "ocs-masthead-lightspeed ocs-masthead-lightspeed--from-icon" : "ocs-masthead-lightspeed"}
       aria-label="OpenShift Lightspeed"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <Button
-        type="button"
-        variant="plain"
-        className="ocs-masthead-lightspeed__icon"
-        aria-label="Hide OpenShift Lightspeed prompt"
-        aria-expanded
-        icon={<RobotIcon aria-hidden />}
-        onClick={() => setExpanded(false)}
-      />
+      {iconMode ? (
+        <Button
+          type="button"
+          variant="plain"
+          className="ocs-masthead-lightspeed__icon"
+          aria-label="Hide OpenShift Lightspeed prompt"
+          aria-expanded
+          icon={<RobotIcon aria-hidden />}
+          onClick={() => setExpanded(false)}
+        />
+      ) : (
+        <OpenShiftLightspeedIcon size={20} title="OpenShift Lightspeed" />
+      )}
       {showMode ? <LightspeedModeMenu compact onOpen={() => setSuggestionsDismissed(true)} /> : null}
       <input
         ref={inputRef}
