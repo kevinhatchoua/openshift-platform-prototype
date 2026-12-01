@@ -1276,6 +1276,28 @@ html.dark .ocs-masthead-lightspeed__input {
   color: var(--pf-t--global--text--color--subtle);
 }
 
+.ocs-masthead-lightspeed__transparency {
+  margin: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--md);
+  padding-bottom: var(--pf-t--global--spacer--sm);
+  border-bottom: 1px solid var(--pf-t--global--border--color--default);
+  font-size: var(--pf-t--global--font--size--body--sm, 0.75rem);
+  line-height: 1.45;
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.ocs-masthead-lightspeed__transparency p {
+  margin: 0 0 var(--pf-t--global--spacer--xs);
+}
+
+.ocs-masthead-lightspeed__transparency p:last-child {
+  margin-bottom: 0;
+}
+
+.ocs-masthead-lightspeed__transparency-lead {
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+  color: var(--pf-t--global--text--color--regular);
+}
+
 .ocs-masthead-lightspeed .ols-ask-toggle--compact.pf-v6-c-menu-toggle {
   --pf-v6-c-menu-toggle--BackgroundColor: transparent;
   border-color: transparent;
@@ -1345,6 +1367,7 @@ html.pf-v6-theme-glass.pf-v6-theme-dark .ocs-console-notification-drawer.pf-v6-c
   z-index: var(--pf-t--global--z-index--2xl);
   bottom: var(--pf-t--global--spacer--lg);
   right: var(--pf-t--global--spacer--lg);
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
   padding: 0;
   line-height: 0;
   border: none;

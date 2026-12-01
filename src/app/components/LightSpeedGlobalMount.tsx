@@ -1,5 +1,6 @@
 import { useState, useLayoutEffect, useCallback } from "react";
 import LightSpeedPanel from "./LightSpeedPanel";
+import LightspeedLauncherFab from "./lightspeed/LightspeedLauncherFab";
 import { useChat } from "../contexts/ChatContext";
 
 /** Default system prompt passed when opening; path-specific copy still comes from LightSpeedPanel route logic. */
@@ -36,11 +37,14 @@ export default function LightSpeedGlobalMount() {
   }, [isOpen, measureLightSpeedDockTop]);
 
   return (
-    <LightSpeedPanel
-      isOpen={isOpen}
-      onClose={() => setIsOpen(false)}
-      dockTop={lightSpeedDockTop}
-      context={DEFAULT_LIGHTSPEED_CONTEXT}
-    />
+    <>
+      <LightspeedLauncherFab />
+      <LightSpeedPanel
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        dockTop={lightSpeedDockTop}
+        context={DEFAULT_LIGHTSPEED_CONTEXT}
+      />
+    </>
   );
 }

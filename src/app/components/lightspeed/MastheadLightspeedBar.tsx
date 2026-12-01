@@ -6,6 +6,7 @@ import { useChat } from "../../contexts/ChatContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import { OpenShiftLightspeedIcon } from "./OpenShiftLightspeedIcon";
 import LightspeedModeMenu from "./LightspeedModeMenu";
+import { MastheadLightspeedPromptTransparency } from "./LightspeedLegalCopy";
 import {
   LIGHTSPEED_BAR_PLACEHOLDER,
   LIGHTSPEED_CHAT_MODES,
@@ -22,6 +23,7 @@ export default function MastheadLightspeedBar() {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [inputFocused, setInputFocused] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const iconMode = olsRelease === "5.1";
@@ -31,7 +33,8 @@ export default function MastheadLightspeedBar() {
     () => lightspeedPromptSuggestions(chatMode, value),
     [chatMode, value],
   );
-  const suggestionsOpen = !suggestionsDismissed && suggestions.length > 0;
+  const promptPanelOpen = !suggestionsDismissed && inputFocused;
+  const suggestionsOpen = promptPanelOpen && suggestions.length > 0;
 
   useEffect(() => {
     if (iconMode && expanded) inputRef.current?.focus();
@@ -117,11 +120,15 @@ export default function MastheadLightspeedBar() {
         aria-label="Ask OpenShift Lightspeed about this cluster"
         role="combobox"
         aria-autocomplete="list"
-        aria-expanded={suggestionsOpen}
-        aria-controls={SUGGEST_LIST_ID}
+        aria-expanded={promptPanelOpen}
+        aria-controls={promptPanelOpen ? SUGGEST_LIST_ID : undefined}
         aria-activedescendant={
           suggestionsOpen && activeIndex >= 0 ? `${SUGGEST_LIST_ID}-${activeIndex}` : undefined
         }
+        onFocus={() => {
+          setInputFocused(true);
+          setSuggestionsDismissed(false);
+        }}
         onChange={(event) => {
           setValue(event.target.value);
           setActiveIndex(-1);
@@ -146,35 +153,39 @@ export default function MastheadLightspeedBar() {
           }
         }}
         onBlur={() => {
+          setInputFocused(false);
           setSuggestionsDismissed(true);
           setActiveIndex(-1);
         }}
       />
-      {suggestionsOpen ? (
+      {promptPanelOpen ? (
         <Menu
           id={SUGGEST_LIST_ID}
           className="ocs-masthead-lightspeed__suggest"
-          aria-label="AI suggestions"
+          aria-label="OpenShift Lightspeed AI transparency and suggestions"
           onSelect={(_event, itemId) => {
             if (typeof itemId === "string") submitText(itemId);
           }}
         >
           <MenuContent>
-            <MenuGroup label="AI suggestions" labelHeadingLevel="h2">
-              <MenuList>
-                {suggestions.map((prompt, index) => (
-                  <MenuItem
-                    key={prompt}
-                    itemId={prompt}
-                    id={`${SUGGEST_LIST_ID}-${index}`}
-                    isActive={index === activeIndex}
-                    onMouseDown={(event) => event.preventDefault()}
-                  >
-                    {prompt}
-                  </MenuItem>
-                ))}
-              </MenuList>
-            </MenuGroup>
+            <MastheadLightspeedPromptTransparency />
+            {suggestions.length > 0 ? (
+              <MenuGroup label="AI suggestions" labelHeadingLevel="h2">
+                <MenuList>
+                  {suggestions.map((prompt, index) => (
+                    <MenuItem
+                      key={prompt}
+                      itemId={prompt}
+                      id={`${SUGGEST_LIST_ID}-${index}`}
+                      isActive={index === activeIndex}
+                      onMouseDown={(event) => event.preventDefault()}
+                    >
+                      {prompt}
+                    </MenuItem>
+                  ))}
+                </MenuList>
+              </MenuGroup>
+            ) : null}
           </MenuContent>
         </Menu>
       ) : null}

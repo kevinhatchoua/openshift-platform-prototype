@@ -37,6 +37,17 @@ export const CLUSTER_UPDATE_AI_IMPORTANT_TITLE = "Important";
 export const CLUSTER_UPDATE_AI_PRIVACY_BODY =
   "This feature uses AI technology. Do not include any personal information or other sensitive information in your input. Interactions may be used to improve Red Hat's products or services.";
 
+/** Masthead prompt dropdown — legal + review copy (shown before suggestions). */
+export function MastheadLightspeedPromptTransparency() {
+  return (
+    <div className="ocs-masthead-lightspeed__transparency" role="note" aria-label="AI transparency notice">
+      <p className="ocs-masthead-lightspeed__transparency-lead">OpenShift Lightspeed uses AI technology.</p>
+      <p className="ocs-masthead-lightspeed__transparency-body">{CLUSTER_UPDATE_AI_PRIVACY_BODY}</p>
+      <p className="ocs-masthead-lightspeed__transparency-footer">{LIGHTSPEED_AI_RESPONSE_FOOTER}</p>
+    </div>
+  );
+}
+
 export const CLUSTER_UPDATE_AI_PRIVACY_FOOTER_PREFIX =
   "For more information about Red Hat's privacy practices, please refer to the ";
 
