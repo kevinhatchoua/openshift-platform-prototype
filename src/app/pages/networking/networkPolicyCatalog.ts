@@ -264,6 +264,40 @@ export function deleteNetworkPolicy(id: string) {
   persist();
 }
 
+/** Align the reported NAD MTU to the expected value and clear the mismatch in this session. */
+export function alignPolicyMtu(policy: NetworkPolicyRecord): NetworkPolicyRecord {
+  const expected = policy.mismatch?.expected ?? "1500";
+  const nad = policy.nads[0];
+  const aligned: NetworkPolicyRecord = {
+    ...policy,
+    mismatch: undefined,
+    conditions: policy.conditions.some((condition) => condition.reason === "MTUMismatch" || condition.type === "Ready")
+      ? policy.conditions.map((condition) =>
+          condition.reason === "MTUMismatch" || condition.type === "Ready"
+            ? {
+                type: "Ready",
+                status: "True" as const,
+                reason: "MTUAligned",
+                message: nad
+                  ? `MTU on ${nad.namespace}/${nad.name} set to ${expected}.`
+                  : `MTU set to ${expected}.`,
+              }
+            : condition
+        )
+      : [
+          ...policy.conditions,
+          {
+            type: "Ready",
+            status: "True" as const,
+            reason: "MTUAligned",
+            message: `MTU set to ${expected}.`,
+          },
+        ],
+  };
+  saveNetworkPolicy(aligned);
+  return aligned;
+}
+
 export function cloneNetworkPolicy(policy: NetworkPolicyRecord): NetworkPolicyRecord {
   const name = uniqueName(policy.namespace, `${policy.name}-copy`);
   const clone: NetworkPolicyRecord = {

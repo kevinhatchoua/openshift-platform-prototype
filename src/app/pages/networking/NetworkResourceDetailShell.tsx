@@ -32,6 +32,8 @@ type NetworkResourceDetailShellProps = {
   tabs: NetworkDetailTab[];
   initialTab?: string;
   headerExtra?: ReactNode;
+  /** Extra items inside the Actions menu, rendered before Edit YAML and Delete. */
+  menuItems?: ReactNode;
 };
 
 export default function NetworkResourceDetailShell({
@@ -45,6 +47,7 @@ export default function NetworkResourceDetailShell({
   tabs,
   initialTab = "details",
   headerExtra,
+  menuItems,
 }: NetworkResourceDetailShellProps) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -90,6 +93,7 @@ export default function NetworkResourceDetailShell({
                 )}
               >
                 <DropdownList>
+                  {menuItems}
                   <DropdownItem itemId="edit-yaml">Edit YAML</DropdownItem>
                   <DropdownItem itemId="delete" isDanger>
                     Delete {kindLabel}

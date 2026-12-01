@@ -1,11 +1,12 @@
 import { Link, useNavigate, useParams } from "react-router";
 import {
   Alert,
-  Button,
+  AlertActionLink,
   Content,
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
+  DropdownItem,
   Label,
 } from "@patternfly/react-core";
 import { useToast } from "../../contexts/ToastContext";
@@ -18,6 +19,7 @@ import {
   rowsFromRecord,
 } from "./networkPolicy";
 import {
+  alignPolicyMtu,
   cloneNetworkPolicy,
   findNetworkPolicy,
   policyDetailPath,
@@ -56,21 +58,21 @@ export default function NetworkPolicyDetailPage() {
       name={policy.name}
       detailPath={detailPath}
       headerExtra={
-        <>
-          <Link className="pf-v6-c-button pf-m-primary" to={policyEditPath(policy)}>
-            Edit policy
-          </Link>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              const clone = cloneNetworkPolicy(policy);
-              pushToast({ variant: "success", title: `Cloned ${policy.name} as ${clone.name}.` });
-              navigate(policyDetailPath(clone));
-            }}
-          >
-            Clone
-          </Button>
-        </>
+        <Link className="pf-v6-c-button pf-m-primary" to={policyEditPath(policy)}>
+          Edit policy
+        </Link>
+      }
+      menuItems={
+        <DropdownItem
+          itemId="clone"
+          onClick={() => {
+            const clone = cloneNetworkPolicy(policy);
+            pushToast({ variant: "success", title: `Cloned ${policy.name} as ${clone.name}.` });
+            navigate(policyDetailPath(clone));
+          }}
+        >
+          Clone
+        </DropdownItem>
       }
       tabs={[
         {
@@ -79,7 +81,29 @@ export default function NetworkPolicyDetailPage() {
           content: (
             <>
               {policy.mismatch ? (
-                <Alert variant="danger" isInline title={policy.mismatch.title} className="pf-v6-u-mb-md">
+                <Alert
+                  variant="danger"
+                  isInline
+                  title={policy.mismatch.title}
+                  className="pf-v6-u-mb-md"
+                  actionLinks={
+                    <AlertActionLink
+                      onClick={() => {
+                        const nad = policy.nads[0];
+                        const expected = policy.mismatch?.expected ?? "1500";
+                        alignPolicyMtu(policy);
+                        pushToast({
+                          variant: "success",
+                          title: nad
+                            ? `Set MTU on ${nad.namespace}/${nad.name} to ${expected}.`
+                            : `Set MTU to ${expected}.`,
+                        });
+                      }}
+                    >
+                      Set MTU to {policy.mismatch.expected}
+                    </AlertActionLink>
+                  }
+                >
                   <Content component="p">
                     {policy.mismatch.object} ({policy.mismatch.layer}). Expected {policy.mismatch.expected}. Actual{" "}
                     {policy.mismatch.actual}.
