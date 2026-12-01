@@ -225,6 +225,15 @@ export function findNetworkPolicy(namespace: string, name: string): NetworkPolic
   return listNetworkPolicies().find((policy) => policy.namespace === namespace && policy.name === name);
 }
 
+export function policyCreatePath(options?: { kind?: PolicyKind; templateId?: string }): string {
+  const params = new URLSearchParams();
+  if (options?.kind === "MultiNetworkPolicy") params.set("kind", "multinetworkpolicy");
+  else if (options?.kind === "NetworkPolicy") params.set("kind", "networkpolicy");
+  if (options?.templateId) params.set("template", options.templateId);
+  const query = params.toString();
+  return query ? `/networking/networkpolicies/create?${query}` : "/networking/networkpolicies/create";
+}
+
 export function policyDetailPath(policy: Pick<NetworkPolicyRecord, "namespace" | "name">): string {
   return `/networking/networkpolicies/${encodeURIComponent(policy.namespace)}/${encodeURIComponent(policy.name)}`;
 }

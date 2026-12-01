@@ -8,11 +8,15 @@ import {
   DescriptionListTerm,
   Label,
 } from "@patternfly/react-core";
-import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
-import { OcsPrototypeListTable } from "../../components/dataView/OcsPrototypeListTable";
 import { useToast } from "../../contexts/ToastContext";
 import NetworkResourceDetailShell, { DetailMetadataSection } from "./NetworkResourceDetailShell";
 import { MetadataGrid, NamespaceValue, YamlPanel } from "./networkingDetailFields";
+import {
+  PolicyConditionsTable,
+  PolicyNadTargets,
+  PolicyRulesTable,
+  rowsFromRecord,
+} from "./networkPolicy";
 import {
   cloneNetworkPolicy,
   findNetworkPolicy,
@@ -104,9 +108,13 @@ export default function NetworkPolicyDetailPage() {
                         <DescriptionListTerm>matchExpressions</DescriptionListTerm>
                         <DescriptionListDescription>
                           {policy.matchExpressions.length === 0
-                            ? "None"
-                            : policy.matchExpressions
-                                .map((expression) => `${expression.key} ${expression.operator} ${expression.values}`)
+                            ? "None (matchLabels only)"
+                            : rowsFromRecord(policy.matchExpressions)
+                                .map((expression) =>
+                                  expression.values
+                                    ? `${expression.key} ${expression.operator} ${expression.values}`
+                                    : `${expression.key} ${expression.operator}`
+                                )
                                 .join("; ")}
                         </DescriptionListDescription>
                       </DescriptionListGroup>
@@ -130,88 +138,16 @@ export default function NetworkPolicyDetailPage() {
                         <DescriptionListTerm>Policy types</DescriptionListTerm>
                         <DescriptionListDescription>{policy.policyTypes.join(", ")}</DescriptionListDescription>
                       </DescriptionListGroup>
-                      {policy.kind === "MultiNetworkPolicy" ? (
-                        <DescriptionListGroup>
-                          <DescriptionListTerm>Target networks</DescriptionListTerm>
-                          <DescriptionListDescription>
-                            {policy.nads.length === 0
-                              ? "No NAD annotation"
-                              : policy.nads.map((nad) => (
-                                  <div key={`${nad.namespace}/${nad.name}`}>
-                                    <Link
-                                      to={`/networking/networkattachmentdefinitions/${encodeURIComponent(nad.namespace)}/${encodeURIComponent(nad.name)}`}
-                                    >
-                                      {nad.namespace}/{nad.name}
-                                    </Link>
-                                  </div>
-                                ))}
-                          </DescriptionListDescription>
-                        </DescriptionListGroup>
-                      ) : (
-                        <DescriptionListGroup>
-                          <DescriptionListTerm>Network</DescriptionListTerm>
-                          <DescriptionListDescription>Primary cluster network</DescriptionListDescription>
-                        </DescriptionListGroup>
-                      )}
+                      <PolicyNadTargets kind={policy.kind} nads={policy.nads} showPolicyForAnnotation />
                     </>
                   }
                 />
               </DetailMetadataSection>
               <DetailMetadataSection title="Rules">
-                <Content component="p" className="pf-v6-u-mb-md pf-v6-u-color-200">
-                  Ingress and egress use the same table. An empty peer list on an ingress policy denies traffic that
-                  no later rule allows.
-                </Content>
-                <OcsPrototypeListTable ariaLabel="Policy rules">
-                  <Thead>
-                    <Tr>
-                      <Th>Direction</Th>
-                      <Th>Peer</Th>
-                      <Th>Ports</Th>
-                      <Th>Effect</Th>
-                    </Tr>
-                  </Thead>
-                  <Tbody>
-                    {policy.rules.map((rule) => (
-                      <Tr key={`${rule.direction}-${rule.peer}-${rule.ports}`}>
-                        <Td dataLabel="Direction">{rule.direction}</Td>
-                        <Td dataLabel="Peer">{rule.peer}</Td>
-                        <Td dataLabel="Ports">{rule.ports}</Td>
-                        <Td dataLabel="Effect">
-                          <Label color={rule.effect === "Allow" ? "green" : "red"} isCompact>
-                            {rule.effect}
-                          </Label>
-                        </Td>
-                      </Tr>
-                    ))}
-                  </Tbody>
-                </OcsPrototypeListTable>
+                <PolicyRulesTable rules={policy.rules} />
               </DetailMetadataSection>
               <DetailMetadataSection title="Conditions">
-                {policy.conditions.length === 0 ? (
-                  <Content component="p">No status conditions yet.</Content>
-                ) : (
-                  <OcsPrototypeListTable ariaLabel="Policy conditions">
-                    <Thead>
-                      <Tr>
-                        <Th>Type</Th>
-                        <Th>Status</Th>
-                        <Th>Reason</Th>
-                        <Th>Message</Th>
-                      </Tr>
-                    </Thead>
-                    <Tbody>
-                      {policy.conditions.map((condition) => (
-                        <Tr key={condition.type}>
-                          <Td dataLabel="Type">{condition.type}</Td>
-                          <Td dataLabel="Status">{condition.status}</Td>
-                          <Td dataLabel="Reason">{condition.reason}</Td>
-                          <Td dataLabel="Message">{condition.message}</Td>
-                        </Tr>
-                      ))}
-                    </Tbody>
-                  </OcsPrototypeListTable>
-                )}
+                <PolicyConditionsTable conditions={policy.conditions} />
               </DetailMetadataSection>
               <DetailMetadataSection title="Path">
                 <Content component="p">

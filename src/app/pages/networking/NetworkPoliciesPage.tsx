@@ -21,12 +21,15 @@ import { useToast } from "../../contexts/ToastContext";
 import {
   cloneNetworkPolicy,
   deleteNetworkPolicy,
+  POLICY_TEMPLATES,
+  policyCreatePath,
   policyDetailPath,
   policyEditPath,
   useNetworkPolicies,
   type NetworkPolicyRecord,
   type PolicyKind,
 } from "./networkPolicyCatalog";
+import { PolicyPodImpact } from "./networkPolicy";
 import { NetworkingEmptyState, NetworkingPageShell } from "./networkingShared";
 
 function PolicyActions({ policy }: { policy: NetworkPolicyRecord }) {
@@ -117,7 +120,13 @@ function PolicyTable({ policies }: { policies: NetworkPolicyRecord[] }) {
             <Td dataLabel="Namespace">{policy.namespace}</Td>
             <Td dataLabel="Pod selector">{policy.podSelector}</Td>
             <Td dataLabel="Policy types">{policy.policyTypes.join(", ")}</Td>
-            <Td dataLabel="Affected pods">{policy.affectedPods}</Td>
+            <Td dataLabel="Affected pods">
+              <PolicyPodImpact
+                affectedPods={policy.affectedPods}
+                conditions={policy.conditions}
+                trafficMbps={policy.trafficMbps}
+              />
+            </Td>
             <Td dataLabel="Networks">
               {policy.nads.length > 0 ? policy.nads.map((nad) => nad.name).join(", ") : "Primary"}
             </Td>
@@ -140,7 +149,8 @@ export default function NetworkPoliciesPage() {
     () => policies.filter((policy) => policy.kind === activeTab),
     [policies, activeTab]
   );
-  const createKind = activeTab === "MultiNetworkPolicy" ? "multinetworkpolicy" : "networkpolicy";
+  const activeKind: PolicyKind = activeTab;
+  const templateOptions = POLICY_TEMPLATES.filter((template) => template.policy.kind === activeKind);
 
   if (networkingRelease !== "5.2") {
     return (
@@ -172,13 +182,26 @@ export default function NetworkPoliciesPage() {
       title="NetworkPolicies"
       path="/networking/networkpolicies"
       createLabel={activeTab === "NetworkPolicy" ? "Create NetworkPolicy" : "Create MultiNetworkPolicy"}
-      createTo={`/networking/networkpolicies/create?kind=${createKind}`}
+      createTo={policyCreatePath({ kind: activeKind })}
       extraHeader={
         <Flex direction={{ default: "column" }} gap={{ default: "gapMd" }}>
           <Content component="p" className="pf-v6-u-color-200">
             Manage primary-network policies and secondary-network policies in one place. MultiNetworkPolicies
             translated from NSX-T stay editable after migration.
           </Content>
+          {templateOptions.length > 0 ? (
+            <Content component="p" className="pf-v6-u-color-200">
+              YAML templates:{" "}
+              {templateOptions.map((template, index) => (
+                <span key={template.id}>
+                  {index > 0 ? " · " : null}
+                  <Link to={policyCreatePath({ kind: activeKind, templateId: template.id })}>
+                    {template.label}
+                  </Link>
+                </span>
+              ))}
+            </Content>
+          ) : null}
           <Tabs
             activeKey={activeTab}
             onSelect={(_event, key) => setActiveTab(key as PolicyKind)}

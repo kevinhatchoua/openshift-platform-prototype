@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Form, FormGroup, FormHelperText, FormSelect, FormSelectOption, TextInput } from "@patternfly/react-core";
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
@@ -11,10 +11,18 @@ import {
   findNetworkPolicy,
   POLICY_TEMPLATES,
   policyDetailPath,
+  policyYaml,
   saveNetworkPolicy,
   type NetworkPolicyRecord,
   type PolicyKind,
 } from "./networkPolicyCatalog";
+import {
+  PolicyMatchExpressionsEditor,
+  rowsFromRecord,
+  rowsToRecord,
+  validateMatchExpression,
+  type MatchExpressionRow,
+} from "./networkPolicy";
 import { useSyncedFormYaml } from "./useSyncedFormYaml";
 import type { ParseYamlResult, YamlSchemaField } from "./networkCreateYaml";
 
@@ -23,7 +31,7 @@ type PolicyFormState = {
   namespace: string;
   kind: PolicyKind;
   podSelector: string;
-  matchExpression: string;
+  matchExpressions: MatchExpressionRow[];
   policyTypes: string;
   nad: string;
   ingressPeer: string;
@@ -45,11 +53,6 @@ function kindFromQuery(value: string | null): PolicyKind {
   return value === "multinetworkpolicy" ? "MultiNetworkPolicy" : "NetworkPolicy";
 }
 
-function expressionToString(policy: NetworkPolicyRecord): string {
-  const first = policy.matchExpressions[0];
-  return first ? `${first.key} ${first.operator} ${first.values}` : "";
-}
-
 function formFromPolicy(policy: NetworkPolicyRecord): PolicyFormState {
   const ingress = policy.rules.find((rule) => rule.direction === "Ingress");
   const egress = policy.rules.find((rule) => rule.direction === "Egress");
@@ -58,7 +61,7 @@ function formFromPolicy(policy: NetworkPolicyRecord): PolicyFormState {
     namespace: policy.namespace,
     kind: policy.kind,
     podSelector: policy.podSelector,
-    matchExpression: expressionToString(policy),
+    matchExpressions: rowsFromRecord(policy.matchExpressions),
     policyTypes: policy.policyTypes.join(","),
     nad: policy.nads[0] ? `${policy.nads[0].namespace}/${policy.nads[0].name}` : "",
     ingressPeer: ingress?.peer ?? "",
@@ -75,7 +78,7 @@ function blankForm(kind: PolicyKind): PolicyFormState {
     namespace: kind === "NetworkPolicy" ? "default" : "tenant-a",
     kind,
     podSelector: "app=example",
-    matchExpression: "",
+    matchExpressions: [],
     policyTypes: "Ingress",
     nad: kind === "MultiNetworkPolicy" ? "tenant-a/localnet-secondary" : "",
     ingressPeer: "same namespace",
@@ -86,10 +89,8 @@ function blankForm(kind: PolicyKind): PolicyFormState {
   };
 }
 
-function parseExpression(value: string): NetworkPolicyRecord["matchExpressions"] {
-  const parts = value.trim().split(/\s+/);
-  if (parts.length < 3) return [];
-  return [{ key: parts[0], operator: parts[1], values: parts.slice(2).join(" ") }];
+function expressionsValid(rows: MatchExpressionRow[]): boolean {
+  return rows.every((row) => validateMatchExpression(row) === null);
 }
 
 function toRecord(state: PolicyFormState, existing?: NetworkPolicyRecord): NetworkPolicyRecord {
@@ -125,7 +126,7 @@ function toRecord(state: PolicyFormState, existing?: NetworkPolicyRecord): Netwo
     namespace: state.namespace.trim() || "default",
     kind: state.kind,
     podSelector: state.podSelector.trim() || "all pods",
-    matchExpressions: parseExpression(state.matchExpression),
+    matchExpressions: rowsToRecord(state.matchExpressions),
     policyTypes: types.length > 0 ? types : ["Ingress"],
     affectedPods: existing?.affectedPods ?? 0,
     nads,
@@ -146,20 +147,11 @@ function toRecord(state: PolicyFormState, existing?: NetworkPolicyRecord): Netwo
 }
 
 function formToYaml(state: PolicyFormState): string {
-  const record = toRecord(state);
-  const apiVersion = record.kind === "NetworkPolicy" ? "networking.k8s.io/v1" : "k8s.ovn.org/v1";
-  return `apiVersion: ${apiVersion}
-kind: ${record.kind}
-metadata:
-  name: ${record.name}
-  namespace: ${record.namespace}
-spec:
-  podSelector: ${record.podSelector}
-  matchExpressions: ${state.matchExpression || "none"}
-  policyTypes: [${record.policyTypes.join(", ")}]
-  nad: ${state.nad || "primary"}
-  ingress: ${state.ingressPeer || "none"} ${state.ingressPorts}
-  egress: ${state.egressPeer || "none"} ${state.egressPorts}`;
+  try {
+    return policyYaml(toRecord(state));
+  } catch {
+    return "";
+  }
 }
 
 function yamlToForm(yaml: string): ParseYamlResult<PolicyFormState> {
@@ -191,9 +183,10 @@ export default function NetworkPolicyFormPage() {
 
   return (
     <PolicyForm
-      key={existing?.id ?? searchParams.get("kind") ?? "create"}
+      key={existing?.id ?? `${searchParams.get("kind") ?? "create"}-${searchParams.get("template") ?? ""}`}
       existing={existing}
       initialKind={kindFromQuery(searchParams.get("kind"))}
+      initialTemplateId={searchParams.get("template")}
       onSave={(policy, mode) => {
         saveNetworkPolicy(policy);
         pushToast({
@@ -209,10 +202,12 @@ export default function NetworkPolicyFormPage() {
 function PolicyForm({
   existing,
   initialKind,
+  initialTemplateId,
   onSave,
 }: {
   existing?: NetworkPolicyRecord;
   initialKind: PolicyKind;
+  initialTemplateId?: string | null;
   onSave: (policy: NetworkPolicyRecord, mode: "edit" | "create") => void;
 }) {
   const initialState = useMemo(
@@ -239,7 +234,15 @@ function PolicyForm({
     }
     const next = formFromPolicy({ ...template.policy, id: "template" });
     sync.patchFormState({ ...next, templateId });
+    sync.setViewMode("yaml");
   };
+
+  const templateApplied = useRef(false);
+  useEffect(() => {
+    if (existing || !initialTemplateId || templateApplied.current) return;
+    templateApplied.current = true;
+    applyTemplate(initialTemplateId);
+  });
 
   return (
     <ResourceCreatePageShell
@@ -252,7 +255,7 @@ function PolicyForm({
       title={title}
       description="The same form edits an existing policy or creates one from a template. YAML stays available for fields the form does not map."
       listPath="/networking/networkpolicies"
-      canCreate={sync.canSubmit && state.name.trim().length > 0}
+      canCreate={sync.canSubmit && state.name.trim().length > 0 && expressionsValid(state.matchExpressions)}
       submitLabel={existing ? "Save" : "Create"}
       onCreate={() => onSave(toRecord(state, existing), existing ? "edit" : "create")}
     >
@@ -312,14 +315,10 @@ function PolicyForm({
               onChange={(_event, value) => sync.patchFormState({ podSelector: value })}
             />
           </FormGroup>
-          <FormGroup label="matchExpressions" fieldId="policy-expression">
-            <TextInput
-              id="policy-expression"
-              value={state.matchExpression}
-              onChange={(_event, value) => sync.patchFormState({ matchExpression: value })}
-            />
-            <FormHelperText>Format: key operator values. Example: tier In web</FormHelperText>
-          </FormGroup>
+          <PolicyMatchExpressionsEditor
+            expressions={state.matchExpressions}
+            onChange={(matchExpressions) => sync.patchFormState({ matchExpressions })}
+          />
           <FormGroup label="Policy types" fieldId="policy-types">
             <TextInput
               id="policy-types"
