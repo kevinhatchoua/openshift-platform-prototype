@@ -18,7 +18,7 @@ import {
   ModalHeader,
   TextInput,
 } from "@patternfly/react-core";
-import RhUiAiTroubleshootIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-troubleshoot-icon";
+import { OpenShiftLightspeedIcon } from "../../components/lightspeed/OpenShiftLightspeedIcon";
 import type { PodRecord } from "./podListData";
 import { getPodDetail } from "./podDetailData";
 import { PODS } from "./podListData";
@@ -471,7 +471,7 @@ export default function DebugPodModal({ target, isOpen, onClose }: DebugPodModal
             <Button variant="primary" onClick={() => setPhase("starting")}>
               Start debug
             </Button>
-            <Button variant="secondary" icon={<RhUiAiTroubleshootIcon aria-hidden />} onClick={openLightspeedTroubleshoot}>
+            <Button variant="secondary" icon={<OpenShiftLightspeedIcon size={16} />} onClick={openLightspeedTroubleshoot}>
               Troubleshoot with LightSpeed
             </Button>
             <Button variant="link" onClick={onClose}>

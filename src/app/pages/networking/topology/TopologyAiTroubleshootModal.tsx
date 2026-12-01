@@ -14,8 +14,7 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
-import RhUiAiTroubleshootIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-troubleshoot-icon";
-import RobotIcon from "@patternfly/react-icons/dist/esm/icons/robot-icon";
+import { OpenShiftLightspeedIcon } from "../../../components/lightspeed/OpenShiftLightspeedIcon";
 import { useToast } from "../../../contexts/ToastContext";
 import { usePrototypeDemo } from "../../../contexts/PrototypeDemoContext";
 import type { MtuMismatchWarning } from "./topologyTroubleshoot";
@@ -40,7 +39,7 @@ export type TopologyExplainIssue =
 
 export function TopologyAiTroubleshootButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="link" isInline icon={<RhUiAiTroubleshootIcon aria-hidden />} onClick={onClick}>
+    <Button variant="link" isInline icon={<OpenShiftLightspeedIcon size={16} />} onClick={onClick}>
       Explain with AI
     </Button>
   );
@@ -110,7 +109,7 @@ export function TopologyAiTroubleshootModal({
         </Alert>
         <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }} className="pf-v6-u-mb-md">
           <FlexItem>
-            <RobotIcon aria-hidden />
+            <OpenShiftLightspeedIcon size={24} />
           </FlexItem>
           <FlexItem>
             <Content component="p">OpenShift Lightspeed</Content>

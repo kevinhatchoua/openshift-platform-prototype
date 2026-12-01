@@ -1,59 +1,47 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Menu, MenuContent, MenuGroup, MenuItem, MenuList, Tooltip } from "@patternfly/react-core";
+import { useMemo, useRef, useState } from "react";
+import { Button, Menu, MenuContent, MenuGroup, MenuItem, MenuList } from "@patternfly/react-core";
+import CommentIcon from "@patternfly/react-icons/dist/esm/icons/comment-icon";
 import PaperPlaneIcon from "@patternfly/react-icons/dist/esm/icons/paper-plane-icon";
-import RobotIcon from "@patternfly/react-icons/dist/esm/icons/robot-icon";
+import WrenchIcon from "@patternfly/react-icons/dist/esm/icons/wrench-icon";
 import { useChat } from "../../contexts/ChatContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import { OpenShiftLightspeedIcon } from "./OpenShiftLightspeedIcon";
-import LightspeedModeToggleGroup from "./LightspeedModeToggleGroup";
 import { MastheadLightspeedPromptTransparency } from "./LightspeedLegalCopy";
 import {
   LIGHTSPEED_BAR_PLACEHOLDER,
   LIGHTSPEED_CHAT_MODES,
   lightspeedPromptSuggestions,
+  type LightspeedChatMode,
 } from "./lightspeedModes";
 
 const SUGGEST_LIST_ID = "ocs-masthead-lightspeed-suggestions";
+const MODE_ITEM_PREFIX = "lightspeed-mode:";
 
-/** Masthead OpenShift Lightspeed prompt. 5.1 includes Chat / Troubleshooting; 5.2 is prompt only. */
+const MODE_ICONS: Record<LightspeedChatMode, typeof CommentIcon> = {
+  ask: CommentIcon,
+  troubleshooting: WrenchIcon,
+};
+
+/** Centered masthead prompt. 5.1 = transparency + Chat/Troubleshooting mode menu (no suggestions). 5.2 = transparency + sample/filtered prompts (mode in panel only). */
 export default function MastheadLightspeedBar() {
   const { olsRelease } = usePrototypeDemo();
-  const { chatMode, submitLightspeedPrompt } = useChat();
+  const mastheadModeMenu = olsRelease === "5.1";
+  const mastheadSuggestions = olsRelease === "5.2";
+  const { chatMode, setChatMode, submitLightspeedPrompt } = useChat();
   const [value, setValue] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const iconMode = olsRelease === "5.1";
-  const showMode = olsRelease === "5.1";
-  const placeholder = showMode ? LIGHTSPEED_CHAT_MODES[chatMode].barPlaceholder : LIGHTSPEED_BAR_PLACEHOLDER;
   const suggestions = useMemo(
-    () => lightspeedPromptSuggestions(chatMode, value),
-    [chatMode, value],
+    () => (mastheadSuggestions ? lightspeedPromptSuggestions(chatMode, value) : []),
+    [chatMode, mastheadSuggestions, value],
   );
   const promptPanelOpen = !suggestionsDismissed && inputFocused;
-  const suggestionsOpen = promptPanelOpen && suggestions.length > 0;
-
-  useEffect(() => {
-    if (iconMode && expanded) inputRef.current?.focus();
-  }, [iconMode, expanded]);
-
-  useEffect(() => {
-    if (!iconMode || !expanded) return undefined;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (formRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest(".pf-v6-c-menu, .pf-v6-c-menu-toggle, .pf-v6-c-toggle-group")) return;
-      setExpanded(false);
-      setSuggestionsDismissed(true);
-      setActiveIndex(-1);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [iconMode, expanded]);
+  const suggestionsOpen = mastheadSuggestions && promptPanelOpen && suggestions.length > 0;
+  const hasTypedQuery = value.trim().length > 0;
+  const promptGroupLabel = hasTypedQuery ? "AI suggestions" : "Sample prompts";
 
   const submitText = (text: string) => {
     const trimmed = text.trim();
@@ -72,53 +60,25 @@ export default function MastheadLightspeedBar() {
     submitText(value);
   };
 
-  if (iconMode && !expanded) {
-    return (
-      <Tooltip content="Ask OpenShift Lightspeed">
-        <Button
-          type="button"
-          variant="plain"
-          className="ocs-masthead-lightspeed-expand"
-          aria-label="Ask OpenShift Lightspeed"
-          aria-expanded={false}
-          icon={<RobotIcon aria-hidden />}
-          onClick={() => setExpanded(true)}
-        />
-      </Tooltip>
-    );
-  }
-
-  const bar = (
+  return (
     <form
       ref={formRef}
-      className={iconMode ? "ocs-masthead-lightspeed ocs-masthead-lightspeed--from-icon" : "ocs-masthead-lightspeed"}
+      className="ocs-masthead-lightspeed"
       aria-label="OpenShift Lightspeed"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      {iconMode ? (
-        <Button
-          type="button"
-          variant="plain"
-          className="ocs-masthead-lightspeed__icon"
-          aria-label="Hide OpenShift Lightspeed prompt"
-          aria-expanded
-          icon={<RobotIcon aria-hidden />}
-          onClick={() => setExpanded(false)}
-        />
-      ) : (
-        <OpenShiftLightspeedIcon size={20} title="OpenShift Lightspeed" />
-      )}
+      <OpenShiftLightspeedIcon size={20} title="OpenShift Lightspeed" />
       <input
         ref={inputRef}
         className="ocs-masthead-lightspeed__input"
         value={value}
-        placeholder={placeholder}
+        placeholder={LIGHTSPEED_BAR_PLACEHOLDER}
         aria-label="Ask OpenShift Lightspeed about this cluster"
-        role="combobox"
-        aria-autocomplete="list"
+        role={mastheadSuggestions ? "combobox" : "textbox"}
+        aria-autocomplete={mastheadSuggestions ? "list" : undefined}
         aria-expanded={promptPanelOpen}
         aria-controls={promptPanelOpen ? SUGGEST_LIST_ID : undefined}
         aria-activedescendant={
@@ -134,6 +94,7 @@ export default function MastheadLightspeedBar() {
           setSuggestionsDismissed(false);
         }}
         onKeyDown={(event) => {
+          if (!mastheadSuggestions) return;
           if (event.key === "ArrowDown" && suggestions.length > 0) {
             event.preventDefault();
             setSuggestionsDismissed(false);
@@ -146,8 +107,6 @@ export default function MastheadLightspeedBar() {
             if (suggestionsOpen) {
               setSuggestionsDismissed(true);
               setActiveIndex(-1);
-            } else if (iconMode) {
-              setExpanded(false);
             }
           }
         }}
@@ -161,15 +120,54 @@ export default function MastheadLightspeedBar() {
         <Menu
           id={SUGGEST_LIST_ID}
           className="ocs-masthead-lightspeed__suggest"
-          aria-label="OpenShift Lightspeed AI transparency and suggestions"
+          aria-label={
+            mastheadSuggestions
+              ? "OpenShift Lightspeed AI transparency and suggestions"
+              : mastheadModeMenu
+                ? "OpenShift Lightspeed AI transparency and mode"
+                : "OpenShift Lightspeed AI transparency"
+          }
           onSelect={(_event, itemId) => {
-            if (typeof itemId === "string") submitText(itemId);
+            if (typeof itemId !== "string") return;
+            if (itemId.startsWith(MODE_ITEM_PREFIX)) {
+              if (!mastheadModeMenu) return;
+              const mode = itemId.slice(MODE_ITEM_PREFIX.length);
+              if (mode === "ask" || mode === "troubleshooting") {
+                setChatMode(mode);
+                setActiveIndex(-1);
+                inputRef.current?.focus();
+              }
+              return;
+            }
+            if (mastheadSuggestions) submitText(itemId);
           }}
         >
           <MenuContent>
             <MastheadLightspeedPromptTransparency />
-            {suggestions.length > 0 ? (
-              <MenuGroup label="AI suggestions" labelHeadingLevel="h2">
+            {mastheadModeMenu ? (
+              <MenuGroup label="Mode" labelHeadingLevel="h2">
+                <MenuList className="ols-ask-menu ocs-masthead-lightspeed__mode-list">
+                  {(Object.keys(LIGHTSPEED_CHAT_MODES) as LightspeedChatMode[]).map((mode) => {
+                    const option = LIGHTSPEED_CHAT_MODES[mode];
+                    const Icon = MODE_ICONS[mode];
+                    return (
+                      <MenuItem
+                        key={mode}
+                        itemId={`${MODE_ITEM_PREFIX}${mode}`}
+                        icon={<Icon aria-hidden />}
+                        description={option.description}
+                        isSelected={chatMode === mode}
+                        onMouseDown={(event) => event.preventDefault()}
+                      >
+                        {option.label}
+                      </MenuItem>
+                    );
+                  })}
+                </MenuList>
+              </MenuGroup>
+            ) : null}
+            {mastheadSuggestions && suggestions.length > 0 ? (
+              <MenuGroup label={promptGroupLabel} labelHeadingLevel="h2">
                 <MenuList>
                   {suggestions.map((prompt, index) => (
                     <MenuItem
@@ -196,16 +194,5 @@ export default function MastheadLightspeedBar() {
         isDisabled={!value.trim()}
       />
     </form>
-  );
-
-  if (!showMode) {
-    return bar;
-  }
-
-  return (
-    <div className={iconMode ? "ocs-masthead-lightspeed-slot ocs-masthead-lightspeed-slot--from-icon" : "ocs-masthead-lightspeed-slot"}>
-      <LightspeedModeToggleGroup onChange={() => setSuggestionsDismissed(true)} />
-      {bar}
-    </div>
   );
 }

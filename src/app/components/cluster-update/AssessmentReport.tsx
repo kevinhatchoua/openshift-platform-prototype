@@ -17,7 +17,7 @@ import CheckCircleIcon from "@patternfly/react-icons/dist/esm/icons/check-circle
 import ExclamationCircleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-circle-icon";
 import ExclamationTriangleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-triangle-icon";
 import TimesCircleIcon from "@patternfly/react-icons/dist/esm/icons/times-circle-icon";
-import RhUiAiInfoIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-info-icon";
+import { OpenShiftLightspeedIcon } from "../lightspeed/OpenShiftLightspeedIcon";
 import { usePatternFlyGlassActive } from "@/lib/usePatternFlyGlassActive";
 import { useChat } from "../../contexts/ChatContext";
 import { OcsNamedResourceDataView, PlainTableHeader } from "../dataView/OcsPrototypeListTable";
@@ -74,7 +74,7 @@ export function AssessmentReport({ showLightSpeedActions = true }: { showLightSp
       <Button
         variant="primary"
         size="sm"
-        icon={<RhUiAiInfoIcon aria-hidden />}
+        icon={<OpenShiftLightspeedIcon size={16} />}
         onClick={openRemediation}
         data-test="drill-down-lightspeed"
       >
@@ -187,7 +187,7 @@ export function AssessmentReport({ showLightSpeedActions = true }: { showLightSp
           </CodeBlock>
           {showLightSpeedActions ? (
             <Flex>
-              <Button variant="secondary" size="sm" icon={<RhUiAiInfoIcon aria-hidden />} onClick={openRemediation}>
+              <Button variant="secondary" size="sm" icon={<OpenShiftLightspeedIcon size={16} />} onClick={openRemediation}>
                 Learn more with AI
               </Button>
             </Flex>
@@ -234,7 +234,7 @@ export function AssessmentReport({ showLightSpeedActions = true }: { showLightSp
           </CodeBlock>
           <Flex gap={{ default: "gapMd" }} flexWrap={{ default: "wrap" }}>
             {showLightSpeedActions ? (
-              <Button variant="secondary" size="sm" icon={<RhUiAiInfoIcon aria-hidden />} onClick={openRemediation}>
+              <Button variant="secondary" size="sm" icon={<OpenShiftLightspeedIcon size={16} />} onClick={openRemediation}>
                 Learn more with AI
               </Button>
             ) : null}

@@ -8,6 +8,7 @@ import {
   Title,
 } from "@patternfly/react-core";
 import ThemePreferencesSection from "../components/ThemePreferencesSection";
+import { LightspeedMastheadUserPreference } from "../components/lightspeed/LightspeedMastheadPreferenceFields";
 
 type PrefTab = "general" | "language";
 
@@ -60,6 +61,8 @@ export default function UserPreferencesPage() {
           {activeTab === "general" ? (
             <Form isWidthLimited className="ocs-user-preferences__form">
               <ThemePreferencesSection idPrefix="user-pref-theme" />
+
+              <LightspeedMastheadUserPreference />
 
               <FormGroup label="Perspective" fieldId="user-pref-perspective">
                 <FormSelect

@@ -1,4 +1,6 @@
-/** Official OpenShift Lightspeed mark from the console plugin (`logo.svg` / `logo-dark.svg`). */
+import RobotIcon from "@patternfly/react-icons/dist/esm/icons/robot-icon";
+
+/** PatternFly robot mark for OpenShift Lightspeed (chat / assistant entry points). */
 export function OpenShiftLightspeedIcon({
   size = 32,
   className,
@@ -9,21 +11,12 @@ export function OpenShiftLightspeedIcon({
   title?: string;
 }) {
   return (
-    <span className={className ? `ols-logo ${className}` : "ols-logo"} style={{ width: size, height: size }}>
-      <img
-        src="/lightspeed/logo.svg"
-        alt=""
-        width={size}
-        height={size}
-        className="ols-logo__img ols-logo__img--light"
-      />
-      <img
-        src="/lightspeed/logo-dark.svg"
-        alt=""
-        width={size}
-        height={size}
-        className="ols-logo__img ols-logo__img--dark"
-      />
+    <span
+      className={className ? `ols-logo ${className}` : "ols-logo"}
+      style={{ width: size, height: size }}
+      aria-hidden={title ? undefined : true}
+    >
+      <RobotIcon style={{ width: size, height: size }} aria-hidden />
       {title ? <span className="pf-v6-screen-reader">{title}</span> : null}
     </span>
   );

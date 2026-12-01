@@ -68,7 +68,7 @@ import {
 import { HealthStatus, InfoLabel, ManagedByCell, ResourceName } from "./gitopsShared";
 import RolloutActionsKebab from "./RolloutActionsKebab";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
-import { Sparkles } from "@/lib/pfIcons";
+import { OpenShiftLightspeedIcon } from "../../components/lightspeed/OpenShiftLightspeedIcon";
 import { createGitOpsAiLaunchers, rolloutNeedsAiDiagnose } from "../../lib/gitopsAiWorkflow";
 
 type RevisionRow = {
@@ -501,7 +501,7 @@ export default function GitOpsRolloutDetailPage() {
                 <Button
                   variant="link"
                   isInline
-                  icon={<Sparkles aria-hidden className="ocs-ai-sparkle-cta-icon" />}
+                  icon={<OpenShiftLightspeedIcon size={16} className="ocs-ai-sparkle-cta-icon" />}
                   onClick={() =>
                     gitopsAi.launchRolloutDiagnose({
                       name: rolloutName,

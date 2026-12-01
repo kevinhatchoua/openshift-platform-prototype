@@ -50,15 +50,17 @@ export const TROUBLESHOOT_PROMPTS = [
   "Diagnose a failing workload",
 ];
 
-/** Up to `limit` prompts for the active mode that contain the typed query. Empty query returns none. */
+/** Up to `limit` prompts for the active mode; empty query returns default samples. */
 export function lightspeedPromptSuggestions(
   mode: LightspeedChatMode,
   query: string,
   limit = 5,
 ): string[] {
   const needle = query.trim().toLowerCase();
-  if (!needle) return [];
   const source = mode === "troubleshooting" ? TROUBLESHOOT_PROMPTS : CHAT_PROMPTS;
+  if (!needle) {
+    return source.slice(0, limit);
+  }
   return source
     .filter((prompt) => prompt.toLowerCase().includes(needle))
     .sort((a, b) => {

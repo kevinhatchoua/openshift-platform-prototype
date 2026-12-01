@@ -10,12 +10,15 @@ const MODE_ICONS: Record<LightspeedChatMode, typeof CommentIcon> = {
   troubleshooting: WrenchIcon,
 };
 
-/** Shared Chat / Troubleshooting control for the masthead bar and the OLS panel. */
+/** Chat / Troubleshooting control in the OpenShift Lightspeed panel. */
 export default function LightspeedModeMenu({
   compact = false,
+  mastheadAside = false,
   onOpen,
 }: {
   compact?: boolean;
+  /** 5.1 masthead: dropdown beside the prompt bar, outside the bordered field. */
+  mastheadAside?: boolean;
   onOpen?: () => void;
 }) {
   const { chatMode, setChatMode } = useChat();
@@ -39,7 +42,13 @@ export default function LightspeedModeMenu({
       toggle={(toggleRef) => (
         <MenuToggle
           ref={toggleRef}
-          className={compact ? "ols-ask-toggle ols-ask-toggle--compact" : "ols-ask-toggle"}
+          className={
+            mastheadAside
+              ? "ols-ask-toggle ols-ask-toggle--masthead-aside"
+              : compact
+                ? "ols-ask-toggle ols-ask-toggle--compact"
+                : "ols-ask-toggle"
+          }
           onClick={() => setIsOpen((open) => !open)}
           isExpanded={isOpen}
           aria-label={`OpenShift Lightspeed mode, ${active.label}`}

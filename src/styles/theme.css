@@ -1225,8 +1225,15 @@ html:not(.dark) .ocs-masthead-cluster-switch.pf-v6-c-switch {
   min-width: 12rem;
 }
 
-.ocs-lightspeed-mode-toggle.pf-v6-c-toggle-group {
+.ocs-masthead-lightspeed-slot .ols-ask-toggle--masthead-aside.pf-v6-c-menu-toggle {
   flex: 0 0 auto;
+  --pf-v6-c-menu-toggle--BackgroundColor: var(--pf-t--global--background--color--secondary--default);
+  border: 1px solid var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--medium);
+}
+
+html.dark .ocs-masthead-lightspeed-slot .ols-ask-toggle--masthead-aside.pf-v6-c-menu-toggle {
+  --pf-v6-c-menu-toggle--BackgroundColor: var(--pf-t--global--background--color--secondary--default);
 }
 
 .ocs-masthead-lightspeed--from-icon {
@@ -1305,6 +1312,10 @@ html.dark .ocs-masthead-lightspeed__input {
   font-size: var(--pf-t--global--font--size--xs);
   font-weight: var(--pf-t--global--font--weight--body--bold);
   color: var(--pf-t--global--text--color--subtle);
+}
+
+.ocs-masthead-lightspeed__mode-list .pf-v6-c-menu__item-description {
+  white-space: normal;
 }
 
 .ocs-masthead-lightspeed__transparency {
@@ -1395,33 +1406,6 @@ html:not(.dark):not(.pf-v6-theme-dark) .ocs-console-toast-group.pf-v6-c-alert-gr
 html.pf-v6-theme-glass.dark .ocs-console-notification-drawer.pf-v6-c-notification-drawer,
 html.pf-v6-theme-glass.pf-v6-theme-dark .ocs-console-notification-drawer.pf-v6-c-notification-drawer {
   background-color: var(--pf-color-gray-80, #292929);
-}
-
-.ocs-lightspeed-fab.pf-v6-c-button.pf-m-plain {
-  position: fixed;
-  z-index: var(--pf-t--global--z-index--2xl);
-  bottom: var(--pf-t--global--spacer--lg);
-  right: var(--pf-t--global--spacer--lg);
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
-  padding: 0;
-  line-height: 0;
-  border: none;
-  box-shadow: none;
-  background-color: transparent;
-  --pf-v6-c-button--BorderWidth: 0;
-}
-
-.ocs-lightspeed-fab.pf-v6-c-button.pf-m-plain:hover {
-  --pf-v6-c-button--m-plain--hover--BackgroundColor: transparent;
-}
-
-.ocs-lightspeed-fab__icon {
-  display: block;
-  height: auto;
-  max-height: 3rem;
-  width: auto;
-  border: none;
-  vertical-align: middle;
 }
 
 /**
@@ -2331,24 +2315,14 @@ html.dark .ols-legal-header-notice {
 
 .ols-logo {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
   flex-shrink: 0;
   line-height: 0;
 }
 
-.ols-logo__img {
-  display: block;
-}
-
-.ols-logo__img--dark {
-  display: none;
-}
-
-html.dark .ols-logo__img--light {
-  display: none;
-}
-
-html.dark .ols-logo__img--dark {
+.ols-logo svg {
   display: block;
 }
 

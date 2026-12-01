@@ -1,5 +1,5 @@
 import { Button, Flex, Tooltip } from "@patternfly/react-core";
-import { RhAiExperienceIcon } from "@/components/icons/RhAiExperienceIcon";
+import { OpenShiftLightspeedIcon } from "../../components/lightspeed/OpenShiftLightspeedIcon";
 import { useChat } from "../../contexts/ChatContext";
 import {
   GITOPS_ASK_IN_LIGHTSPEED_LABEL,
@@ -21,7 +21,7 @@ export function GitOpsAgenticRunDetailActions({ runId }: { runId: string }) {
       <Tooltip content={GITOPS_ASK_IN_LIGHTSPEED_TOOLTIP}>
         <Button
           variant="secondary"
-          icon={<RhAiExperienceIcon aria-hidden />}
+          icon={<OpenShiftLightspeedIcon size={16} />}
           onClick={openChatWithRunContext}
         >
           {GITOPS_ASK_IN_LIGHTSPEED_LABEL}

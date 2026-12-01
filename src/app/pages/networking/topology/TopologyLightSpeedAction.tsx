@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@patternfly/react-core";
-import RhUiAiCreateIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-create-icon";
-import RhUiAiInfoIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-info-icon";
-import RhUiAiTroubleshootIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-troubleshoot-icon";
+import { OpenShiftLightspeedIcon } from "../../../components/lightspeed/OpenShiftLightspeedIcon";
 import { useTopologyLightspeed } from "./useTopologyLightspeed";
 import { usePrototypeDemo } from "../../../contexts/PrototypeDemoContext";
 
@@ -16,25 +14,19 @@ type TopologyLightSpeedActionProps = {
   isInline?: boolean;
 };
 
-const INTENT_ICON = {
-  troubleshoot: RhUiAiTroubleshootIcon,
-  create: RhUiAiCreateIcon,
-  analyze: RhUiAiInfoIcon,
-} as const;
-
 /** Contextual entry to OpenShift LightSpeed from the networking topology UI. */
 export function TopologyLightSpeedAction({
   contextKey,
   children,
   variant = "secondary",
   size = "sm",
-  intent = "troubleshoot",
+  intent: _intent = "troubleshoot",
   className,
   isInline = false,
 }: TopologyLightSpeedActionProps) {
   const { openTopologyLightspeed } = useTopologyLightspeed();
   const { networkingRelease } = usePrototypeDemo();
-  const Icon = INTENT_ICON[intent];
+  const iconSize = size === "sm" ? 16 : 20;
 
   if (networkingRelease !== "5.2") return null;
 
@@ -44,7 +36,7 @@ export function TopologyLightSpeedAction({
       size={size}
       isInline={isInline}
       className={className}
-      icon={<Icon aria-hidden />}
+      icon={<OpenShiftLightspeedIcon size={iconSize} />}
       onClick={() => openTopologyLightspeed(contextKey)}
     >
       {children}

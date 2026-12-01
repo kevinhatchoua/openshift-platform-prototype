@@ -42,6 +42,7 @@ import {
   CLUSTER_SLA_DAYS_REMAINING,
 } from "../../constants/clusterVersionDemo";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
+import { LightspeedConsoleClusterConfig } from "../../components/lightspeed/LightspeedConsoleClusterConfig";
 import {
   OCS_PROTOTYPE_DATAVIEW_CLASS,
   OCS_PROTOTYPE_TOOLBAR_CLASS,
@@ -385,6 +386,8 @@ function ConfigurationTab() {
   const colSpan = 4;
 
   return (
+    <>
+      <LightspeedConsoleClusterConfig />
       <DataView ouiaId="configuration-data-view" className={OCS_PROTOTYPE_DATAVIEW_CLASS}>
         <DataViewToolbar
           ouiaId="configuration-dv-toolbar"
@@ -498,6 +501,7 @@ function ConfigurationTab() {
           </Tbody>
         </OcsPrototypeListTable>
       </DataView>
+    </>
   );
 }
 

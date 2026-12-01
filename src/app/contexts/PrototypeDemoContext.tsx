@@ -29,7 +29,7 @@ export type { NetworkingNmstateScenario };
 /** Networking prototype comparison. 5.2 is the current design; 5.1 hides those additions. */
 export type NetworkingRelease = "5.1" | "5.2";
 
-/** Masthead Lightspeed bar. 5.1 includes Chat / Troubleshooting; 5.2 is prompt only. */
+/** Version toggle still stores this with networking. OLS masthead: 5.1 = mode menu (no suggestions); 5.2 = prompt suggestions (mode in panel). */
 export type OlsRelease = "5.1" | "5.2";
 
 const LS_KEY = "ocs-demo-switcher";

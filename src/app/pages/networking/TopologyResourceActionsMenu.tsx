@@ -16,7 +16,7 @@ import CodeIcon from "@patternfly/react-icons/dist/esm/icons/code-icon";
 import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
 import OutlinedStopCircleIcon from "@patternfly/react-icons/dist/esm/icons/outlined-stop-circle-icon";
 import PauseIcon from "@patternfly/react-icons/dist/esm/icons/pause-icon";
-import RhUiAiInfoIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-info-icon";
+import { OpenShiftLightspeedIcon } from "../../components/lightspeed/OpenShiftLightspeedIcon";
 import RedoIcon from "@patternfly/react-icons/dist/esm/icons/redo-icon";
 import TrashIcon from "@patternfly/react-icons/dist/esm/icons/trash-icon";
 import type { ResourceLifecycleAction, ResourceLifecycleTarget } from "./networkTopologyState";
@@ -129,7 +129,7 @@ export default function TopologyResourceActionsMenu({
           {onAssessDeleteImpact ? (
             <DropdownItem
               itemId="assess-delete-impact"
-              icon={<RhUiAiInfoIcon aria-hidden />}
+              icon={<OpenShiftLightspeedIcon size={16} />}
               onClick={() => {
                 onAssessDeleteImpact();
                 onOpenChange(false);

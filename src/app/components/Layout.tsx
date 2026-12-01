@@ -25,6 +25,7 @@ import {
   PageSidebarBody,
   PageToggleButton,
   SkipToContent,
+  Tooltip,
   Toolbar,
   ToolbarContent,
   ToolbarGroup,
@@ -38,6 +39,7 @@ import CogIcon from "@patternfly/react-icons/dist/esm/icons/cog-icon";
 import MinusCircleIcon from "@patternfly/react-icons/dist/esm/icons/minus-circle-icon";
 import QuestionCircleIcon from "@patternfly/react-icons/dist/esm/icons/question-circle-icon";
 import SignOutAltIcon from "@patternfly/react-icons/dist/esm/icons/sign-out-alt-icon";
+import { OpenShiftLightspeedIcon } from "./lightspeed/OpenShiftLightspeedIcon";
 import ThIcon from "@patternfly/react-icons/dist/esm/icons/th-icon";
 import UsersIcon from "@patternfly/react-icons/dist/esm/icons/users-icon";
 import RhMicronsCaretDownIcon from "@patternfly/react-icons/dist/esm/icons/rh-microns-caret-down-icon";
@@ -51,8 +53,8 @@ import ConsoleNotificationDrawer, { NotificationBell } from "./ConsoleNotificati
 import NamespaceBar from "./NamespaceBar";
 import { ConsoleProjectProvider } from "../contexts/ConsoleProjectContext";
 import { usePermissions } from "../contexts/PermissionsContext";
-import { usePrototypeDemo } from "../contexts/PrototypeDemoContext";
 import { useChat } from "../contexts/ChatContext";
+import { useLightspeedMastheadPreferences } from "../contexts/LightspeedMastheadPreferences";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { useToast } from "../contexts/ToastContext";
 import { useDocumentPageTitle } from "../hooks/useDocumentPageTitle";
@@ -90,6 +92,25 @@ const NavItemLink = forwardRef<HTMLAnchorElement, React.ComponentProps<typeof Li
 
 function MastheadIconButton({ label, icon }: { label: string; icon: React.ReactNode }) {
   return <Button variant="plain" type="button" aria-label={label} data-name={label} icon={icon} />;
+}
+
+function MastheadLightspeedChatButton() {
+  const { isOpen, setIsOpen } = useChat();
+  const label = isOpen ? "Minimize OpenShift Lightspeed" : "Open OpenShift Lightspeed chat";
+
+  return (
+    <Tooltip content={label}>
+      <Button
+        variant="plain"
+        type="button"
+        className={isOpen ? "ocs-masthead-lightspeed-toggle is-open" : "ocs-masthead-lightspeed-toggle"}
+        aria-pressed={isOpen}
+        aria-label={label}
+        icon={<OpenShiftLightspeedIcon size={24} />}
+        onClick={() => setIsOpen(!isOpen)}
+      />
+    </Tooltip>
+  );
 }
 
 function subPathMatches(pathname: string, basePath: string): boolean {
@@ -297,8 +318,6 @@ export default function Layout() {
   const { impersonatedUser, setImpersonatedUser } = usePermissions();
 
   const { isOpen: isAIOpen } = useChat();
-  const { olsRelease } = usePrototypeDemo();
-  const lightspeedIconOnly = olsRelease === "5.1";
 
   const { favorites } = useFavorites();
 
@@ -339,6 +358,8 @@ export default function Layout() {
     if (favoritesGroupActive) setIsFavoritesExpanded(true);
   }, [favoritesGroupActive]);
 
+  const { showMastheadPromptBar } = useLightspeedMastheadPreferences();
+
   const masthead = (
     <Masthead display={{ default: "inline" }} className="ocs-console-masthead">
       <MastheadMain>
@@ -349,26 +370,21 @@ export default function Layout() {
       </MastheadMain>
       <MastheadContent>
         <Toolbar id="layout-masthead-toolbar-end" ouiaId="layout-masthead-toolbar-end" isFullHeight>
-          <ToolbarContent
-            alignItems="center"
-            className={lightspeedIconOnly ? undefined : "ocs-masthead-toolbar--center"}
-          >
-            {lightspeedIconOnly ? null : (
+          <ToolbarContent alignItems="center" className="ocs-masthead-toolbar--center">
+            {showMastheadPromptBar ? (
               <ToolbarItem className="ocs-masthead-lightspeed-item ocs-masthead-lightspeed-item--center" alignSelf="center">
                 <MastheadLightspeedBar />
               </ToolbarItem>
-            )}
+            ) : null}
             <ToolbarGroup
               className="ocs-masthead-toolbar-group"
               gap={{ default: "gapSm" }}
               align={{ default: "alignEnd" }}
               alignItems="center"
             >
-              {lightspeedIconOnly ? (
-                <ToolbarItem className="ocs-masthead-lightspeed-item ocs-masthead-toolbar-item">
-                  <MastheadLightspeedBar />
-                </ToolbarItem>
-              ) : null}
+              <ToolbarItem className="ocs-masthead-toolbar-item">
+                <MastheadLightspeedChatButton />
+              </ToolbarItem>
               <ToolbarItem className="ocs-masthead-toolbar-item">
                 <MastheadIconButton label="Application launcher" icon={<ThIcon aria-hidden />} />
               </ToolbarItem>

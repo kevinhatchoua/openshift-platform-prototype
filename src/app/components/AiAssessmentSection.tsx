@@ -10,8 +10,8 @@ import {
   Content,
   Flex,
 } from "@patternfly/react-core";
-import { Sparkles } from "@/lib/pfIcons";
 import { AiSparkleLabel } from "./lightspeed/LightspeedLegalCopy";
+import { OpenShiftLightspeedIcon } from "./lightspeed/OpenShiftLightspeedIcon";
 import { usePatternFlyGlassActive } from "@/lib/usePatternFlyGlassActive";
 
 export type AiAssessmentVariant = "cluster-update" | "installed-operators";
@@ -110,7 +110,7 @@ export function AiAssessmentSection({
             <Flex>
               <Button
                 variant="secondary"
-                icon={<Sparkles aria-hidden className="ocs-ai-sparkle-cta-icon" />}
+                icon={<OpenShiftLightspeedIcon size={16} className="ocs-ai-sparkle-cta-icon" />}
                 onClick={() => openChatbot(precheckContext)}
               >
                 Pre-check with AI

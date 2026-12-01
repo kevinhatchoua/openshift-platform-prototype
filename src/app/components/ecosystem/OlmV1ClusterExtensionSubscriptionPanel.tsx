@@ -9,7 +9,7 @@ import {
   Stack,
   StackItem,
 } from "@patternfly/react-core";
-import { Sparkles } from "@/lib/pfIcons";
+import { OpenShiftLightspeedIcon } from "../lightspeed/OpenShiftLightspeedIcon";
 import { agenticRunPath } from "../../constants/agenticUpdateRuns";
 import { useClusterExtensionAiWorkflow } from "../../hooks/useClusterExtensionAiWorkflow";
 import {
@@ -114,7 +114,7 @@ export function OlmV1ClusterExtensionSubscriptionPanel({
             isInline
             isDisabled={!canPrecheckUpdate}
             onClick={openPrecheckUpdate}
-            icon={<Sparkles aria-hidden className="ocs-ai-sparkle-cta-icon" />}
+            icon={<OpenShiftLightspeedIcon size={16} className="ocs-ai-sparkle-cta-icon" />}
           >
             Pre-check update with AI
           </Button>

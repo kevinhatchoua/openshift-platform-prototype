@@ -36,8 +36,7 @@ import PencilAltIcon from "@patternfly/react-icons/dist/esm/icons/pencil-alt-ico
 import ExclamationTriangleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-triangle-icon";
 import ArrowCircleUpIcon from "@patternfly/react-icons/dist/esm/icons/arrow-circle-up-icon";
 import InfoCircleIcon from "@patternfly/react-icons/dist/esm/icons/info-circle-icon";
-import RhUiAiInfoIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-info-icon";
-import { Sparkles } from "@/lib/pfIcons";
+import { OpenShiftLightspeedIcon } from "../lightspeed/OpenShiftLightspeedIcon";
 import { useChat } from "../../contexts/ChatContext";
 import { useClusterUpdateDemoVariant } from "../../contexts/ClusterUpdateDemoContext";
 import {
@@ -143,7 +142,7 @@ export function ClusterSettingsAiAssessment({
               isInline
               variant="info"
               className="pf-v6-u-mb-md"
-              customIcon={<Sparkles aria-hidden />}
+              customIcon={<OpenShiftLightspeedIcon size={20} />}
               title={preflightTargetLabel}
               data-test="settings-preflight-target-banner"
             >
@@ -153,7 +152,7 @@ export function ClusterSettingsAiAssessment({
           <Alert
             isInline
             variant="info"
-            customIcon={<Sparkles aria-hidden />}
+            customIcon={<OpenShiftLightspeedIcon size={20} />}
             title="Cluster issues detected"
             actionLinks={
               showUpdateStatus ? (
@@ -161,7 +160,7 @@ export function ClusterSettingsAiAssessment({
                   variant="primary"
                   size="sm"
                   data-test="ols-update-status"
-                  icon={<Sparkles aria-hidden />}
+                  icon={<OpenShiftLightspeedIcon size={16} />}
                   onClick={onUpdateStatus}
                 >
                   Update status
@@ -171,7 +170,7 @@ export function ClusterSettingsAiAssessment({
                   variant="primary"
                   size="sm"
                   data-test="ols-precheck-cluster"
-                  icon={<RhUiAiInfoIcon aria-hidden />}
+                  icon={<OpenShiftLightspeedIcon size={16} />}
                   onClick={onPrecheck}
                 >
                   Precheck your cluster with AI
@@ -200,7 +199,7 @@ Check the operator status and ensure they have sufficient resources and network 
                     <Button
                       variant="secondary"
                       size="sm"
-                      icon={<RhUiAiInfoIcon aria-hidden />}
+                      icon={<OpenShiftLightspeedIcon size={16} />}
                       onClick={onDrillDown}
                       data-test="settings-drill-down-lightspeed"
                     >
@@ -467,7 +466,7 @@ function SelectVersionModal({
           <Alert
             isInline
             variant="custom"
-            customIcon={<RhUiAiInfoIcon aria-hidden />}
+            customIcon={<OpenShiftLightspeedIcon size={20} />}
             title="Update Prerequisites"
             className="ocs-update-prerequisites"
           >
@@ -476,7 +475,7 @@ function SelectVersionModal({
             </Content>
             <Button
               variant="secondary"
-              icon={<RhUiAiInfoIcon aria-hidden />}
+              icon={<OpenShiftLightspeedIcon size={16} />}
               isDisabled={isBlocked}
               onClick={() => onPrecheck(selectedVersion)}
             >

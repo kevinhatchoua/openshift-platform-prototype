@@ -15,7 +15,7 @@ import {
   SelectOption,
   Spinner,
 } from "@patternfly/react-core";
-import RhUiAiInfoIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-info-icon";
+import { OpenShiftLightspeedIcon } from "../lightspeed/OpenShiftLightspeedIcon";
 import {
   CLUSTER_CURRENT_VERSION,
   CLUSTER_MINOR_BLOCKED,
@@ -201,7 +201,7 @@ export function UpdatePlanTargetCard({ onRunPreflight, onApproveStart, showAppro
           <Flex gap={{ default: "gapMd" }} flexWrap={{ default: "wrap" }}>
             <Button
               variant="secondary"
-              icon={phase === "validating" ? <Spinner size="sm" /> : <RhUiAiInfoIcon aria-hidden />}
+              icon={phase === "validating" ? <Spinner size="sm" /> : <OpenShiftLightspeedIcon size={16} />}
               isDisabled={!preflightEnabled || updateLocked}
               onClick={runPreflight}
               data-test="run-preflight-check"

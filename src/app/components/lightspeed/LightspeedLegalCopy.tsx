@@ -4,7 +4,7 @@ import InfoCircleIcon from "@patternfly/react-icons/dist/esm/icons/info-circle-i
 import ExternalLinkAltIcon from "@patternfly/react-icons/dist/esm/icons/external-link-alt-icon";
 import { css } from "@patternfly/react-styles";
 import textStyles from "@patternfly/react-styles/css/utilities/Text/text.mjs";
-import { Sparkles } from "@/lib/pfIcons";
+import { OpenShiftLightspeedIcon } from "./OpenShiftLightspeedIcon";
 
 export const LIGHTSPEED_AI_RESPONSE_FOOTER =
   "Always review AI generated content prior to use.";
@@ -82,7 +82,7 @@ export function ClusterUpdateAiImportantPrivacyBanner() {
     <Alert
       variant="custom"
       className="ocs-cluster-update-ai-privacy-alert"
-      customIcon={<Sparkles aria-hidden />}
+      customIcon={<OpenShiftLightspeedIcon size={20} />}
       title={CLUSTER_UPDATE_AI_IMPORTANT_TITLE}
     >
       <ClusterUpdateAiPrivacyDisclaimerBody />
@@ -96,7 +96,7 @@ export function ClusterUpdateAiImportantPrivacyPanelNotice() {
     <Alert
       variant="custom"
       className="ocs-cluster-update-ai-privacy-alert"
-      customIcon={<Sparkles aria-hidden />}
+      customIcon={<OpenShiftLightspeedIcon size={20} />}
       title={CLUSTER_UPDATE_AI_IMPORTANT_TITLE}
     >
       <ClusterUpdateAiPrivacyDisclaimerBody />
@@ -195,7 +195,7 @@ export function AiSparkleLabel({
       role="group"
       aria-label={ariaLabel}
     >
-      <Sparkles aria-hidden className="ocs-ai-sparkle-label__icon shrink-0" />
+      <OpenShiftLightspeedIcon size={16} className="ocs-ai-sparkle-label__icon shrink-0" />
       <span className={`ocs-ai-sparkle-label__text ${css(textStyles.fontWeightBold)}`}>{children}</span>
     </Flex>
   );
@@ -211,7 +211,7 @@ export function AiGeneratedPlanMarker({ className }: { className?: string }) {
       role="group"
       aria-label={AI_GENERATED_PLAN_HEADING}
     >
-      <Sparkles aria-hidden className="ocs-ai-plan-marker__icon" />
+      <OpenShiftLightspeedIcon size={20} className="ocs-ai-plan-marker__icon" />
       <Title headingLevel="h2" size="xl" style={{ margin: 0, hyphens: "none" }}>
         {AI_GENERATED_PLAN_HEADING}
       </Title>

@@ -64,7 +64,6 @@ import {
   useDataViewFilters,
 } from "@patternfly/react-data-view";
 import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
-import RhUiAiTroubleshootIcon from "@patternfly/react-icons/dist/esm/icons/rh-ui-ai-troubleshoot-icon";
 import SlidersHIcon from "@patternfly/react-icons/dist/esm/icons/sliders-h-icon";
 import SortCommonAscIcon from "@patternfly/react-icons/dist/esm/icons/pficon-sort-common-asc-icon";
 import { InnerScrollContainer, Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
@@ -77,10 +76,7 @@ import {
   clusterExtensionNeedsAiTroubleshoot,
   proposedClusterExtensionVersion,
 } from "../../lib/clusterExtensionAiWorkflow";
-
-const IO_AI_PRECHECK_MENU_ICON = (
-  <Sparkles aria-hidden className="ocs-io-ai-precheck-dropdown-icon ocs-ai-sparkle-cta-icon" />
-);
+import { OpenShiftLightspeedIcon } from "../../components/lightspeed/OpenShiftLightspeedIcon";
 import { AiAssessmentSection } from "../../components/AiAssessmentSection";
 import { OlsChatbot } from "../../components/OlsChatbot";
 import { useClusterUpdateDemoVariant } from "../../contexts/ClusterUpdateDemoContext";
@@ -154,6 +150,10 @@ const PROTOTYPE_CLUSTER_OCP_LIFECYCLE: ClusterOcpLifecycleDates = {
   eus3EndDate: "2028-10-21",
   eolEndDate: "2029-04-21",
 };
+
+const IO_AI_PRECHECK_MENU_ICON = (
+  <OpenShiftLightspeedIcon size={16} className="ocs-io-ai-precheck-dropdown-icon ocs-ai-sparkle-cta-icon" />
+);
 
 const CLUSTER_TARGET_VERSION = "5.1.10";
 const CLUSTER_CHANNEL = "fast-5.1";
@@ -2320,7 +2320,7 @@ export default function InstalledOperatorsPage() {
                       {bulkExtensionTroubleshootEnabled ? (
                         <DropdownItem
                           itemId="bulk-extension-troubleshoot-ai"
-                          icon={<RhUiAiTroubleshootIcon aria-hidden />}
+                          icon={<OpenShiftLightspeedIcon size={16} />}
                           onClick={() => {
                             const target = selectedExtensionsNeedingTroubleshoot[0];
                             if (target) launchTroubleshoot(target);
@@ -2711,7 +2711,7 @@ export default function InstalledOperatorsPage() {
                                 clusterExtensionNeedsAiTroubleshoot(op) ? (
                                   <DropdownItem
                                     itemId="troubleshoot-ai"
-                                    icon={<RhUiAiTroubleshootIcon aria-hidden />}
+                                    icon={<OpenShiftLightspeedIcon size={16} />}
                                     onClick={() => {
                                       launchTroubleshoot(op);
                                       setOpenKebabIndex(null);
