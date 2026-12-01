@@ -1349,6 +1349,10 @@ html:not(.dark):not(.pf-v6-theme-dark) .ocs-console-toast-group.pf-v6-c-alert-gr
   background-color: var(--pf-color-white, #ffffff);
 }
 
+.ocs-notification-drawer-item--link {
+  cursor: pointer;
+}
+
 .ocs-console-notification-drawer.pf-v6-c-notification-drawer {
   height: 100%;
   background-color: var(--pf-t--global--background--color--floating--default);

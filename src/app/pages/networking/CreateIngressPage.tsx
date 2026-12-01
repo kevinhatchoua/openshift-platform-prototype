@@ -11,7 +11,7 @@ import {
   TextInput,
 } from "@patternfly/react-core";
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
-import { addPrototypeListItem } from "../../lib/prototypeListStore";
+import { addPrototypeListItem, prototypeDetailPath } from "../../lib/prototypeListStore";
 import { useToast } from "../../contexts/ToastContext";
 import { DualModeCreateLayout } from "./DualModeCreateLayout";
 import {
@@ -66,7 +66,11 @@ export default function CreateIngressPage() {
         path: sync.formState.path,
       },
     });
-    pushToast({ variant: "success", title: `Created Ingress ${sync.formState.name} (prototype)` });
+    pushToast({
+      variant: "success",
+      title: `Created Ingress ${sync.formState.name} (prototype)`,
+      href: prototypeDetailPath("ingresses", sync.formState.namespace, sync.formState.name),
+    });
     navigate("/networking/ingresses");
   };
 

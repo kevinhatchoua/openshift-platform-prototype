@@ -12,11 +12,12 @@ import {
 } from "@patternfly/react-core";
 import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import TrashIcon from "@patternfly/react-icons/dist/esm/icons/trash-icon";
+import NamespaceSelect from "../../components/NamespaceSelect";
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
 import { useToast } from "../../contexts/ToastContext";
 import { DualModeCreateLayout } from "./DualModeCreateLayout";
 import { NETWORKING_CRUMB } from "./networkingShared";
-import { policyYaml, saveNetworkPolicy, type NetworkPolicyRecord } from "./networkPolicyCatalog";
+import { policyDetailPath, policyYaml, saveNetworkPolicy, type NetworkPolicyRecord } from "./networkPolicyCatalog";
 import type { YamlSchemaField } from "./networkCreateYaml";
 import { useSyncedFormYaml } from "./useSyncedFormYaml";
 
@@ -305,7 +306,11 @@ export default function NetworkPolicyOcpCreateForm() {
       onCreate={() => {
         const policy = toRecord(state);
         saveNetworkPolicy(policy);
-        pushToast({ variant: "success", title: `Created NetworkPolicy ${policy.name}.` });
+        pushToast({
+          variant: "success",
+          title: `Created NetworkPolicy ${policy.name}.`,
+          href: policyDetailPath(policy),
+        });
         navigate("/networking/networkpolicies");
       }}
     >
@@ -330,13 +335,11 @@ export default function NetworkPolicyOcpCreateForm() {
             />
             <FormHelperText>A unique name for the NetworkPolicy in the namespace.</FormHelperText>
           </FormGroup>
-          <FormGroup label="Namespace" isRequired fieldId="np-namespace">
-            <TextInput
-              id="np-namespace"
-              value={state.namespace}
-              onChange={(_event, value) => sync.patchFormState({ namespace: value })}
-            />
-          </FormGroup>
+          <NamespaceSelect
+            id="np-namespace"
+            value={state.namespace}
+            onChange={(namespace) => sync.patchFormState({ namespace })}
+          />
           <LabelRows labels={state.podLabels} onChange={(podLabels) => sync.patchFormState({ podLabels })} />
           <FormGroup label="Ingress" fieldId="np-ingress">
             <Checkbox

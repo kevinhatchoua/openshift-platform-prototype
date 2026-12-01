@@ -5,6 +5,7 @@ import { ResourceCreatePageShell } from "../components/prototype/ResourceCreateP
 import {
   GENERIC_CREATE_KIND_TO_LIST_KEY,
   addPrototypeListItem,
+  prototypeDetailPath,
 } from "../lib/prototypeListStore";
 import {
   getPrototypeCreateYaml,
@@ -91,14 +92,20 @@ export default function PrototypeGenericCreatePage({ forcedKind }: { forcedKind?
 
   const handleCreate = () => {
     const listKey = GENERIC_CREATE_KIND_TO_LIST_KEY[kindKey];
+    const name = sync.formState.name.trim();
+    const namespace = sync.formState.namespace.trim();
     if (listKey) {
       addPrototypeListItem(listKey, {
-        name: sync.formState.name,
-        namespace: sync.formState.namespace,
+        name,
+        namespace,
         kind: resourceLabel,
       });
     }
-    pushToast({ variant: "success", title: `Created ${resourceLabel} (prototype)` });
+    pushToast({
+      variant: "success",
+      title: `Created ${resourceLabel} (prototype)`,
+      href: listKey ? prototypeDetailPath(listKey, namespace, name) : undefined,
+    });
     navigate(listMeta.path);
   };
 

@@ -12,7 +12,7 @@ import {
   TextInput,
 } from "@patternfly/react-core";
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
-import { addPrototypeListItem } from "../../lib/prototypeListStore";
+import { addPrototypeListItem, prototypeDetailPath } from "../../lib/prototypeListStore";
 import { useToast } from "../../contexts/ToastContext";
 import { DualModeCreateLayout } from "./DualModeCreateLayout";
 import {
@@ -68,7 +68,11 @@ export default function CreateRoutePage() {
         path: sync.formState.path,
       },
     });
-    pushToast({ variant: "success", title: `Created Route ${sync.formState.name} (prototype)` });
+    pushToast({
+      variant: "success",
+      title: `Created Route ${sync.formState.name} (prototype)`,
+      href: prototypeDetailPath("routes", sync.formState.namespace, sync.formState.name),
+    });
     navigate("/networking/routes");
   };
 

@@ -11,7 +11,7 @@ import {
   TextInput,
 } from "@patternfly/react-core";
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
-import { addPrototypeListItem } from "../../lib/prototypeListStore";
+import { addPrototypeListItem, prototypeDetailPath } from "../../lib/prototypeListStore";
 import { useToast } from "../../contexts/ToastContext";
 import { DualModeCreateLayout } from "./DualModeCreateLayout";
 import {
@@ -65,7 +65,11 @@ export default function CreateServicePage() {
         targetPort: sync.formState.targetPort,
       },
     });
-    pushToast({ variant: "success", title: `Created Service ${sync.formState.name} (prototype)` });
+    pushToast({
+      variant: "success",
+      title: `Created Service ${sync.formState.name} (prototype)`,
+      href: prototypeDetailPath("services", sync.formState.namespace, sync.formState.name),
+    });
     navigate("/networking");
   };
 

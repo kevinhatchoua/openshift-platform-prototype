@@ -67,7 +67,11 @@ export default function NetworkPolicyDetailPage() {
           itemId="clone"
           onClick={() => {
             const clone = cloneNetworkPolicy(policy);
-            pushToast({ variant: "success", title: `Cloned ${policy.name} as ${clone.name}.` });
+            pushToast({
+              variant: "success",
+              title: `Cloned ${policy.name} as ${clone.name}.`,
+              href: policyDetailPath(clone),
+            });
             navigate(policyDetailPath(clone));
           }}
         >

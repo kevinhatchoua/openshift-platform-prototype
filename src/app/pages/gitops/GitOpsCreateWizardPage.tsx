@@ -125,7 +125,11 @@ export default function GitOpsCreateWizardPage() {
     if (kind === "applicationset") {
       registerPrototypeApplicationSet(namespace, name, createStubApplicationSet(namespace, name));
     }
-    pushToast({ variant: "success", title: `Created ${label} ${name} (prototype)` });
+    pushToast({
+      variant: "success",
+      title: `Created ${label} ${name} (prototype)`,
+      href: detailPathForKind(kind, namespace, name),
+    });
     navigate(detailPathForKind(kind, namespace, name));
   };
 

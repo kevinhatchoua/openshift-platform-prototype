@@ -4,8 +4,10 @@ import {
   useContext,
   useMemo,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
+import { useNavigate } from "react-router";
 import {
   Alert,
   AlertActionCloseButton,
@@ -21,6 +23,7 @@ export type ToastMessage = {
   title: string;
   timeout?: number;
   children?: ReactNode;
+  href?: string;
 };
 
 export type ToastInput = {
@@ -28,6 +31,8 @@ export type ToastInput = {
   title: string;
   timeout?: number;
   children?: ReactNode;
+  /** Detail path opened when the notification is clicked. */
+  href?: string;
 };
 
 /** Persisted entry for the masthead Notification drawer (OCP-style history). */
@@ -37,6 +42,7 @@ export type ConsoleNotification = {
   title: string;
   timestamp: number;
   isRead: boolean;
+  href?: string;
 };
 
 type ToastContextValue = {
@@ -58,6 +64,39 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 const DEFAULT_TIMEOUT_MS = 8000;
 const MAX_VISIBLE_TOASTS = 4;
 const MAX_DRAWER_NOTIFICATIONS = 50;
+
+function ToastAlert({ toast, onDismiss }: { toast: ToastMessage; onDismiss: (key: number) => void }) {
+  const navigate = useNavigate();
+
+  const openResource = (event: MouseEvent<HTMLDivElement>) => {
+    if (!toast.href) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest("button")) return;
+    onDismiss(toast.key);
+    navigate(toast.href);
+  };
+
+  return (
+    <Alert
+      variant={toast.variant}
+      title={toast.title}
+      className={toast.href ? "ocs-notification-drawer-item--link" : undefined}
+      isExpandable={false}
+      timeout={toast.timeout ?? DEFAULT_TIMEOUT_MS}
+      onTimeout={() => onDismiss(toast.key)}
+      onClick={toast.href ? openResource : undefined}
+      actionClose={
+        <AlertActionCloseButton
+          title={toast.title}
+          variantLabel={variantLabel(toast.variant)}
+          onClose={() => onDismiss(toast.key)}
+        />
+      }
+    >
+      {toast.children}
+    </Alert>
+  );
+}
 
 function variantLabel(variant: ToastVariant) {
   switch (variant) {
@@ -91,6 +130,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           title: toast.title,
           timestamp: Date.now(),
           isRead: false,
+          href: toast.href,
         },
         ...prev,
       ].slice(0, MAX_DRAWER_NOTIFICATIONS)
@@ -154,23 +194,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-label="Toast notifications"
       >
         {toasts.map((toast) => (
-          <Alert
-            key={toast.key}
-            variant={toast.variant}
-            title={toast.title}
-            isExpandable={false}
-            timeout={toast.timeout ?? DEFAULT_TIMEOUT_MS}
-            onTimeout={() => dismissToast(toast.key)}
-            actionClose={
-              <AlertActionCloseButton
-                title={toast.title}
-                variantLabel={variantLabel(toast.variant)}
-                onClose={() => dismissToast(toast.key)}
-              />
-            }
-          >
-            {toast.children}
-          </Alert>
+          <ToastAlert key={toast.key} toast={toast} onDismiss={dismissToast} />
         ))}
       </AlertGroup>
     </ToastContext.Provider>

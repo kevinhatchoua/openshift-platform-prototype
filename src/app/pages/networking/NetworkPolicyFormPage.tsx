@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Form, FormGroup, FormHelperText, FormSelect, FormSelectOption, TextInput } from "@patternfly/react-core";
+import NamespaceSelect from "../../components/NamespaceSelect";
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import { useToast } from "../../contexts/ToastContext";
@@ -192,6 +193,7 @@ export default function NetworkPolicyFormPage() {
         pushToast({
           variant: "success",
           title: mode === "edit" ? `Updated ${policy.name}.` : `Created ${policy.kind} ${policy.name}.`,
+          href: policyDetailPath(policy),
         });
         navigate(policyDetailPath(policy));
       }}
@@ -301,13 +303,11 @@ function PolicyForm({
               onChange={(_event, value) => sync.patchFormState({ name: value })}
             />
           </FormGroup>
-          <FormGroup label="Namespace" isRequired fieldId="policy-namespace">
-            <TextInput
-              id="policy-namespace"
-              value={state.namespace}
-              onChange={(_event, value) => sync.patchFormState({ namespace: value })}
-            />
-          </FormGroup>
+          <NamespaceSelect
+            id="policy-namespace"
+            value={state.namespace}
+            onChange={(namespace) => sync.patchFormState({ namespace })}
+          />
           <FormGroup label="Pod selector" fieldId="policy-selector">
             <TextInput
               id="policy-selector"

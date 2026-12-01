@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import {
   Dropdown,
   DropdownItem,
@@ -35,18 +36,24 @@ function NotificationItem({
   notification,
   onRead,
   onClear,
+  onOpen,
 }: {
   notification: ConsoleNotification;
   onRead: (id: number) => void;
   onClear: (id: number) => void;
+  onOpen: (href: string) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <NotificationDrawerListItem
+      className={notification.href ? "ocs-notification-drawer-item--link" : undefined}
       variant={drawerVariant(notification.variant)}
       isRead={notification.isRead}
-      onClick={() => onRead(notification.id)}
+      onClick={() => {
+        onRead(notification.id);
+        if (notification.href) onOpen(notification.href);
+      }}
     >
       <NotificationDrawerListItemHeader
         variant={drawerVariant(notification.variant)}
@@ -108,6 +115,7 @@ type ConsoleNotificationDrawerProps = {
 };
 
 export default function ConsoleNotificationDrawer({ onClose }: ConsoleNotificationDrawerProps) {
+  const navigate = useNavigate();
   const {
     notifications,
     unreadCount,
@@ -117,6 +125,14 @@ export default function ConsoleNotificationDrawer({ onClose }: ConsoleNotificati
     clearAllNotifications,
   } = useToast();
   const [actionsOpen, setActionsOpen] = useState(false);
+
+  const openResource = useCallback(
+    (href: string) => {
+      onClose();
+      navigate(href);
+    },
+    [navigate, onClose]
+  );
 
   const headerActions = (
     <Dropdown
@@ -154,9 +170,10 @@ export default function ConsoleNotificationDrawer({ onClose }: ConsoleNotificati
           notification={notification}
           onRead={markNotificationRead}
           onClear={clearNotification}
+          onOpen={openResource}
         />
       )),
-    [notifications, markNotificationRead, clearNotification]
+    [notifications, markNotificationRead, clearNotification, openResource]
   );
 
   return (
