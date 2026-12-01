@@ -5,7 +5,7 @@ import RobotIcon from "@patternfly/react-icons/dist/esm/icons/robot-icon";
 import { useChat } from "../../contexts/ChatContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import { OpenShiftLightspeedIcon } from "./OpenShiftLightspeedIcon";
-import LightspeedModeMenu from "./LightspeedModeMenu";
+import LightspeedModeToggleGroup from "./LightspeedModeToggleGroup";
 import { MastheadLightspeedPromptTransparency } from "./LightspeedLegalCopy";
 import {
   LIGHTSPEED_BAR_PLACEHOLDER,
@@ -46,7 +46,7 @@ export default function MastheadLightspeedBar() {
       const target = event.target;
       if (!(target instanceof Node)) return;
       if (formRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest(".pf-v6-c-menu, .pf-v6-c-menu-toggle")) return;
+      if (target instanceof Element && target.closest(".pf-v6-c-menu, .pf-v6-c-menu-toggle, .pf-v6-c-toggle-group")) return;
       setExpanded(false);
       setSuggestionsDismissed(true);
       setActiveIndex(-1);
@@ -88,7 +88,7 @@ export default function MastheadLightspeedBar() {
     );
   }
 
-  return (
+  const bar = (
     <form
       ref={formRef}
       className={iconMode ? "ocs-masthead-lightspeed ocs-masthead-lightspeed--from-icon" : "ocs-masthead-lightspeed"}
@@ -111,7 +111,6 @@ export default function MastheadLightspeedBar() {
       ) : (
         <OpenShiftLightspeedIcon size={20} title="OpenShift Lightspeed" />
       )}
-      {showMode ? <LightspeedModeMenu compact onOpen={() => setSuggestionsDismissed(true)} /> : null}
       <input
         ref={inputRef}
         className="ocs-masthead-lightspeed__input"
@@ -197,5 +196,16 @@ export default function MastheadLightspeedBar() {
         isDisabled={!value.trim()}
       />
     </form>
+  );
+
+  if (!showMode) {
+    return bar;
+  }
+
+  return (
+    <div className={iconMode ? "ocs-masthead-lightspeed-slot ocs-masthead-lightspeed-slot--from-icon" : "ocs-masthead-lightspeed-slot"}>
+      <LightspeedModeToggleGroup onChange={() => setSuggestionsDismissed(true)} />
+      {bar}
+    </div>
   );
 }
