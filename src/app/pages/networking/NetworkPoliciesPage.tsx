@@ -25,6 +25,7 @@ import {
   policyCreatePath,
   policyDetailPath,
   policyEditPath,
+  isSeedNetworkPolicy,
   useNetworkPolicies,
   type NetworkPolicyRecord,
   type PolicyKind,
@@ -153,26 +154,37 @@ export default function NetworkPoliciesPage() {
   const templateOptions = POLICY_TEMPLATES.filter((template) => template.policy.kind === activeKind);
 
   if (networkingRelease !== "5.2") {
+    const sessionPolicies = visible.filter((policy) => !isSeedNetworkPolicy(policy.id));
+    const emptyLabel = activeTab === "NetworkPolicy" ? "NetworkPolicy" : "MultiNetworkPolicy";
     return (
       <NetworkingPageShell
         title="NetworkPolicies"
         path="/networking/networkpolicies"
-        createLabel="Create NetworkPolicy"
-        createTo="/networking/networkpolicies/create"
+        createLabel={activeTab === "NetworkPolicy" ? "Create NetworkPolicy" : "Create MultiNetworkPolicy"}
+        createTo={policyCreatePath({ kind: activeKind })}
         extraHeader={
-          <Tabs activeKey="networkpolicies" aria-label="Network policy types">
-            <Tab eventKey="networkpolicies" title={<TabTitleText>NetworkPolicies</TabTitleText>} />
-            <Tab eventKey="multinetworkpolicies" title={<TabTitleText>MultiNetworkPolicies</TabTitleText>} />
+          <Tabs
+            activeKey={activeTab}
+            onSelect={(_event, key) => setActiveTab(key as PolicyKind)}
+            aria-label="Network policy types"
+          >
+            <Tab eventKey="NetworkPolicy" title={<TabTitleText>NetworkPolicies</TabTitleText>} />
+            <Tab eventKey="MultiNetworkPolicy" title={<TabTitleText>MultiNetworkPolicies</TabTitleText>} />
           </Tabs>
         }
       >
-        <NetworkingEmptyState
-          title="No NetworkPolicy found"
-          description="Click Create NetworkPolicy to create your first NetworkPolicy"
-          createLabel="Create NetworkPolicy"
-          learnMoreHref="https://docs.openshift.com/container-platform/latest/networking/network_policy/about-network-policy.html"
-          learnMoreLabel="Learn more about NetworkPolicy"
-        />
+        {sessionPolicies.length === 0 ? (
+          <NetworkingEmptyState
+            title={`No ${emptyLabel} found`}
+            description={`Click Create ${emptyLabel} to create your first ${emptyLabel}`}
+            createLabel={`Create ${emptyLabel}`}
+            createTo={policyCreatePath({ kind: activeKind })}
+            learnMoreHref="https://docs.openshift.com/container-platform/latest/networking/network_policy/about-network-policy.html"
+            learnMoreLabel={`Learn more about ${emptyLabel}`}
+          />
+        ) : (
+          <PolicyTable policies={sessionPolicies} />
+        )}
       </NetworkingPageShell>
     );
   }

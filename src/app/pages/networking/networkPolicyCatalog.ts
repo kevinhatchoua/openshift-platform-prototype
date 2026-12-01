@@ -217,6 +217,10 @@ export function listNetworkPolicies(): NetworkPolicyRecord[] {
   return snapshot;
 }
 
+export function isSeedNetworkPolicy(id: string): boolean {
+  return SEED.some((policy) => policy.id === id);
+}
+
 export function useNetworkPolicies(): NetworkPolicyRecord[] {
   return useSyncExternalStore(subscribeNetworkPolicies, listNetworkPolicies, listNetworkPolicies);
 }

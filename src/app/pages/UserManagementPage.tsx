@@ -24,6 +24,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../components/Breadcrumbs";
 import FavoriteButton from "../components/FavoriteButton";
 import PrototypeCreateButton from "../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../lib/prototypeListStore";
 import ImpersonateUserModal from "../components/ImpersonateUserModal";
 import { IoDataViewFiltersWithMidActions } from "../components/dataView/IoDataViewFiltersWithMidActions";
 import { usePermissions } from "../contexts/PermissionsContext";
@@ -107,6 +108,25 @@ function sortUsers(rows: User[], column: SortColumn, direction: SortDirection): 
 }
 
 export default function UserManagementPage() {
+  const createdUsers = usePrototypeListItems("users");
+  const users = useMemo(
+    () =>
+      mergeCreatedRows(
+        USERS,
+        createdUsers,
+        (item) => ({
+          id: item.name,
+          name: item.name,
+          email: `${item.name}@example.com`,
+          role: "Developer",
+          department: "Platform",
+          lastLogin: "Just now",
+          status: "Active" as const,
+        }),
+        false
+      ),
+    [createdUsers]
+  );
   const [isImpersonateModalOpen, setIsImpersonateModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const { impersonatedUser, setImpersonatedUser } = usePermissions();
@@ -116,7 +136,7 @@ export default function UserManagementPage() {
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
-  const filteredRows = useMemo(() => USERS.filter((row) => rowMatchesFilters(row, filters)), [filters]);
+  const filteredRows = useMemo(() => users.filter((row) => rowMatchesFilters(row, filters)), [users, filters]);
   const sortedRows = useMemo(
     () => sortUsers(filteredRows, sortColumn, sortDirection),
     [filteredRows, sortColumn, sortDirection]

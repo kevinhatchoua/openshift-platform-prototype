@@ -4,7 +4,7 @@ import { Form, FormGroup, FormHelperText, FormSelect, FormSelectOption, TextInpu
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import { useToast } from "../../contexts/ToastContext";
-import PrototypeGenericCreatePage from "../PrototypeGenericCreatePage";
+import NetworkPolicyOcpCreateForm from "./NetworkPolicyOcpCreateForm";
 import { DualModeCreateLayout } from "./DualModeCreateLayout";
 import { NETWORKING_CRUMB } from "./networkingShared";
 import {
@@ -178,7 +178,7 @@ export default function NetworkPolicyFormPage() {
     : undefined;
 
   if (networkingRelease !== "5.2" && !isEdit) {
-    return <PrototypeGenericCreatePage forcedKind="NetworkPolicy" />;
+    return <NetworkPolicyOcpCreateForm />;
   }
 
   return (

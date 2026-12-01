@@ -314,6 +314,25 @@ export function usePrototypeListItems(listKey: PrototypeListKey): PrototypeListI
   return getPrototypeListItems(listKey);
 }
 
+/** Put session-created rows ahead of fixture rows so create flows show up in the list. */
+export function mergeCreatedRows<T extends { name: string; namespace?: string }>(
+  seed: readonly T[],
+  created: PrototypeListItem[],
+  toRow: (item: PrototypeListItem) => T,
+  matchNamespace = true
+): T[] {
+  const createdRows = created.map(toRow);
+  const rest = seed.filter(
+    (row) =>
+      !createdRows.some(
+        (createdRow) =>
+          createdRow.name === row.name &&
+          (!matchNamespace || (createdRow.namespace ?? "") === (row.namespace ?? ""))
+      )
+  );
+  return [...createdRows, ...rest];
+}
+
 export const GENERIC_CREATE_KIND_TO_LIST_KEY: Record<string, PrototypeListKey> = {
   deployment: "deployments",
   pod: "pods",

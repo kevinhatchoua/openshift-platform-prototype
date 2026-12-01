@@ -22,6 +22,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -90,14 +91,26 @@ function sortStatefulSets(rows: StatefulSet[], column: SortColumn, direction: So
 }
 
 export default function StatefulSetsPage() {
+  const createdSets = usePrototypeListItems("statefulsets");
+  const statefulSets = useMemo(
+    () =>
+      mergeCreatedRows(STATEFULSETS, createdSets, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        ready: "0/0",
+        age: "Just now",
+        replicas: 0,
+      })),
+    [createdSets]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<StatefulSetFilters>({
     filters: { name: "", namespace: "" },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
   const filteredRows = useMemo(
-    () => STATEFULSETS.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => statefulSets.filter((row) => rowMatchesFilters(row, filters)),
+    [statefulSets, filters]
   );
   const sortedRows = useMemo(
     () => sortStatefulSets(filteredRows, sortColumn, sortDirection),

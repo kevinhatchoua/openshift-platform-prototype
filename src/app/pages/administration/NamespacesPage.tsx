@@ -26,6 +26,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
   OCS_PROTOTYPE_DATAVIEW_CLASS,
@@ -92,14 +93,25 @@ function sortNamespaces(rows: Namespace[], column: SortColumn, direction: SortDi
 }
 
 export default function NamespacesPage() {
+  const createdNamespaces = usePrototypeListItems("namespaces");
+  const namespaces = useMemo(
+    () =>
+      mergeCreatedRows(
+        NAMESPACES,
+        createdNamespaces,
+        (item) => ({ name: item.name, status: "Active", pods: 0, age: "Just now" }),
+        false
+      ),
+    [createdNamespaces]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<NamespaceFilters>({
     filters: { name: "", status: [] },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
   const filteredRows = useMemo(
-    () => NAMESPACES.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => namespaces.filter((row) => rowMatchesFilters(row, filters)),
+    [namespaces, filters]
   );
   const sortedRows = useMemo(
     () => sortNamespaces(filteredRows, sortColumn, sortDirection),

@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { Flex, Label } from "@patternfly/react-core";
 import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { OcsNamedResourceDataView, PlainTableHeader } from "../../components/dataView/OcsPrototypeListTable";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import { TEMPLATES } from "./virtualizationMockData";
 import { VirtListEmptyPanel, VirtResourceTableShell } from "./virtualizationShared";
 
@@ -10,6 +12,17 @@ function templateName(row: (typeof TEMPLATES)[number]) {
 }
 
 export default function TemplatesPage() {
+  const created = usePrototypeListItems("templates");
+  const templates = useMemo(
+    () =>
+      mergeCreatedRows(TEMPLATES, created, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        os: "Custom",
+        workload: "Server",
+      })),
+    [created]
+  );
   if (TEMPLATES.length === 0) {
     return (
       <VirtResourceTableShell title="Templates" path="/virtualization/templates" createLabel="Create Template">
@@ -24,7 +37,7 @@ export default function TemplatesPage() {
         ouiaId="templates-data-view"
         ariaLabel="Templates"
         itemsLabel="templates"
-        items={TEMPLATES}
+        items={templates}
         getName={templateName}
       >
         {(rows) => (

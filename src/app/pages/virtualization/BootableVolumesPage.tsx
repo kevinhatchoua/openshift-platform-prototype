@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { OcsNamedResourceDataView, PlainTableHeader } from "../../components/dataView/OcsPrototypeListTable";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import { BOOT_VOLUMES } from "./virtualizationMockData";
 import { VirtResourceTableShell } from "./virtualizationShared";
 
@@ -8,6 +10,24 @@ function bootVolumeName(row: (typeof BOOT_VOLUMES)[number]) {
 }
 
 export default function BootableVolumesPage() {
+  const created = usePrototypeListItems("bootablevolumes");
+  const volumes = useMemo(
+    () =>
+      mergeCreatedRows(
+        BOOT_VOLUMES,
+        created,
+        (item) => ({
+          name: item.name,
+          architecture: "-",
+          operatingSystem: "Custom",
+          storageClass: "-",
+          size: "-",
+          description: "Created in this prototype session",
+        }),
+        false
+      ),
+    [created]
+  );
   return (
     <VirtResourceTableShell
       title="Bootable volumes"
@@ -18,7 +38,7 @@ export default function BootableVolumesPage() {
         ouiaId="bootable-volumes-data-view"
         ariaLabel="Bootable volumes"
         itemsLabel="bootable volumes"
-        items={BOOT_VOLUMES}
+        items={volumes}
         getName={bootVolumeName}
       >
         {(rows) => (

@@ -29,6 +29,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../components/Breadcrumbs";
 import FavoriteButton from "../components/FavoriteButton";
 import PrototypeCreateButton from "../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../lib/prototypeListStore";
 import PrototypeResourceLink from "../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -180,14 +181,26 @@ function sortResources(rows: BuildResource[], column: SortColumn, direction: Sor
 }
 
 export default function BuildsPage() {
+  const createdBuilds = usePrototypeListItems("builds");
+  const builds = useMemo(
+    () =>
+      mergeCreatedRows(RESOURCES, createdBuilds, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        type: "Build" as const,
+        status: "New" as const,
+        age: "Just now",
+      })),
+    [createdBuilds]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<BuildFilters>({
     filters: { name: "", namespace: "", type: [] },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
   const filteredRows = useMemo(
-    () => RESOURCES.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => builds.filter((row) => rowMatchesFilters(row, filters)),
+    [builds, filters]
   );
   const sortedRows = useMemo(
     () => sortResources(filteredRows, sortColumn, sortDirection),

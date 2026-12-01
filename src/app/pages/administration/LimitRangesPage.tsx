@@ -16,6 +16,7 @@ import {
 import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -96,14 +97,28 @@ function sortLimitRanges(rows: LimitRange[], column: LimitRangeSortColumn, direc
 }
 
 export default function LimitRangesPage() {
+  const createdLimits = usePrototypeListItems("limit-ranges");
+  const limitRanges = useMemo(
+    () =>
+      mergeCreatedRows(LIMIT_RANGES, createdLimits, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        type: "Container",
+        maxCpu: "-",
+        maxMemory: "-",
+        defaultCpu: "-",
+        defaultMemory: "-",
+      })),
+    [createdLimits]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<LimitRangeFilters>({
     filters: { name: "", namespace: "" },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<LimitRangeSortColumn>("name");
 
   const filteredRows = useMemo(
-    () => LIMIT_RANGES.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => limitRanges.filter((row) => rowMatchesFilters(row, filters)),
+    [limitRanges, filters]
   );
   const sortedRows = useMemo(
     () => sortLimitRanges(filteredRows, sortColumn, sortDirection),

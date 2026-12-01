@@ -23,6 +23,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -99,14 +100,28 @@ function sortCronJobs(rows: CronJob[], column: SortColumn, direction: SortDirect
 }
 
 export default function CronJobsPage() {
+  const createdCronJobs = usePrototypeListItems("cronjobs");
+  const cronJobs = useMemo(
+    () =>
+      mergeCreatedRows(CRONJOBS, createdCronJobs, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        schedule: item.fields.schedule || "* * * * *",
+        suspend: false,
+        active: 0,
+        lastSchedule: "-",
+        age: "Just now",
+      })),
+    [createdCronJobs]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<CronJobFilters>({
     filters: { name: "", namespace: "" },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
   const filteredRows = useMemo(
-    () => CRONJOBS.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => cronJobs.filter((row) => rowMatchesFilters(row, filters)),
+    [cronJobs, filters]
   );
   const sortedRows = useMemo(
     () => sortCronJobs(filteredRows, sortColumn, sortDirection),

@@ -39,6 +39,7 @@ import {
 import DebugPodModal, { type DebugPodTarget } from "./DebugPodModal";
 import PodActionsMenu from "./PodActionsMenu";
 import PodStatusDisplay from "./PodStatusDisplay";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import { PODS, podDetailPath, type PodRecord } from "./podListData";
 
 type PodFilters = {
@@ -114,6 +115,24 @@ function sortPods(rows: PodRecord[], column: SortColumn, direction: SortDirectio
 
 export default function PodsPage() {
   const navigate = useNavigate();
+  const createdPods = usePrototypeListItems("pods");
+  const pods = useMemo(
+    () =>
+      mergeCreatedRows(PODS, createdPods, (item): PodRecord => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        status: "Pending",
+        ready: "0/1",
+        restarts: 0,
+        age: "Just now",
+        image: item.fields.image || "created-in-prototype",
+        owner: { kind: "ReplicaSet", name: item.name },
+        memory: "-",
+        cpu: "-",
+        created: "Just now",
+      })),
+    [createdPods]
+  );
   const [debugTarget, setDebugTarget] = useState<DebugPodTarget | null>(null);
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<PodFilters>({
     filters: { name: "", namespace: "" },
@@ -121,8 +140,8 @@ export default function PodsPage() {
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("status");
 
   const filteredPods = useMemo(
-    () => PODS.filter((pod) => rowMatchesFilters(pod, filters)),
-    [filters]
+    () => pods.filter((pod) => rowMatchesFilters(pod, filters)),
+    [pods, filters]
   );
   const sortedPods = useMemo(
     () => sortPods(filteredPods, sortColumn, sortDirection),

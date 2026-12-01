@@ -16,6 +16,7 @@ import {
 import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -75,14 +76,26 @@ function sortQuotas(rows: ResourceQuota[], column: ResourceQuotaSortColumn, dire
 }
 
 export default function ResourceQuotasPage() {
+  const createdQuotas = usePrototypeListItems("resource-quotas");
+  const quotas = useMemo(
+    () =>
+      mergeCreatedRows(QUOTAS, createdQuotas, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        cpu: "-",
+        memory: "-",
+        pods: "-",
+      })),
+    [createdQuotas]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<ResourceQuotaFilters>({
     filters: { name: "", namespace: "" },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<ResourceQuotaSortColumn>("name");
 
   const filteredRows = useMemo(
-    () => QUOTAS.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => quotas.filter((row) => rowMatchesFilters(row, filters)),
+    [quotas, filters]
   );
   const sortedRows = useMemo(
     () => sortQuotas(filteredRows, sortColumn, sortDirection),

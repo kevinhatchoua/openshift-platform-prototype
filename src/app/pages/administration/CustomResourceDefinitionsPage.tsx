@@ -23,6 +23,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -82,12 +83,29 @@ function sortCrds(rows: Crd[], column: SortColumn, direction: SortDirection): Cr
 }
 
 export default function CustomResourceDefinitionsPage() {
+  const createdCrds = usePrototypeListItems("crds");
+  const crds = useMemo(
+    () =>
+      mergeCreatedRows(
+        CRDS,
+        createdCrds,
+        (item) => ({
+          name: item.name,
+          group: "example.com",
+          version: "v1",
+          scope: "Namespaced",
+          kind: item.name,
+        }),
+        false
+      ),
+    [createdCrds]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<CrdFilters>({
     filters: { name: "" },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
-  const filtered = useMemo(() => CRDS.filter((c) => rowMatchesFilters(c, filters)), [filters]);
+  const filtered = useMemo(() => crds.filter((c) => rowMatchesFilters(c, filters)), [crds, filters]);
   const sorted = useMemo(
     () => sortCrds(filtered, sortColumn, sortDirection),
     [filtered, sortColumn, sortDirection]

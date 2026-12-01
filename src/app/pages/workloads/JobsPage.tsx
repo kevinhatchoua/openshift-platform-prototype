@@ -29,6 +29,7 @@ import Breadcrumbs from "../../components/Breadcrumbs";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
   OCS_PROTOTYPE_DATAVIEW_CLASS,
@@ -154,12 +155,25 @@ function sortJobs(rows: Job[], column: SortColumn, direction: SortDirection): Jo
 }
 
 export default function JobsPage() {
+  const createdJobs = usePrototypeListItems("jobs");
+  const jobs = useMemo(
+    () =>
+      mergeCreatedRows(JOBS, createdJobs, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        completions: "0/1",
+        duration: "-",
+        age: "Just now",
+        status: "Running" as const,
+      })),
+    [createdJobs]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<JobFilters>({
     filters: { name: "", namespace: "", status: [] },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
-  const filteredRows = useMemo(() => JOBS.filter((row) => rowMatchesFilters(row, filters)), [filters]);
+  const filteredRows = useMemo(() => jobs.filter((row) => rowMatchesFilters(row, filters)), [jobs, filters]);
   const sortedRows = useMemo(
     () => sortJobs(filteredRows, sortColumn, sortDirection),
     [filteredRows, sortColumn, sortDirection]

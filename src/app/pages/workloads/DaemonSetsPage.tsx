@@ -22,6 +22,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import FavoriteButton from "../../components/FavoriteButton";
 import PrototypeCreateButton from "../../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../../lib/prototypeListStore";
 import PrototypeResourceLink from "../../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -109,14 +110,29 @@ function sortDaemonSets(rows: DaemonSet[], column: SortColumn, direction: SortDi
 }
 
 export default function DaemonSetsPage() {
+  const createdDaemonSets = usePrototypeListItems("daemonsets");
+  const daemonSets = useMemo(
+    () =>
+      mergeCreatedRows(DAEMONSETS, createdDaemonSets, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        desired: 0,
+        current: 0,
+        ready: 0,
+        upToDate: 0,
+        available: 0,
+        age: "Just now",
+      })),
+    [createdDaemonSets]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<DaemonSetFilters>({
     filters: { name: "", namespace: "" },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
   const filteredRows = useMemo(
-    () => DAEMONSETS.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => daemonSets.filter((row) => rowMatchesFilters(row, filters)),
+    [daemonSets, filters]
   );
   const sortedRows = useMemo(
     () => sortDaemonSets(filteredRows, sortColumn, sortDirection),

@@ -29,6 +29,7 @@ import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import Breadcrumbs from "../components/Breadcrumbs";
 import FavoriteButton from "../components/FavoriteButton";
 import PrototypeCreateButton from "../components/prototype/PrototypeCreateButton";
+import { mergeCreatedRows, usePrototypeListItems } from "../lib/prototypeListStore";
 import PrototypeResourceLink from "../components/prototype/PrototypeResourceLink";
 import { IoDataViewFiltersWithMidActions } from "../components/dataView/IoDataViewFiltersWithMidActions";
 import {
@@ -169,14 +170,27 @@ function sortResources(rows: StorageResource[], column: SortColumn, direction: S
 }
 
 export default function StoragePage() {
+  const createdVolumes = usePrototypeListItems("storage");
+  const volumes = useMemo(
+    () =>
+      mergeCreatedRows(RESOURCES, createdVolumes, (item) => ({
+        name: item.name,
+        namespace: item.namespace || "default",
+        type: "PersistentVolumeClaim" as const,
+        status: "Pending" as const,
+        capacity: "1Gi",
+        age: "Just now",
+      })),
+    [createdVolumes]
+  );
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<StorageFilters>({
     filters: { name: "", namespace: "", type: [] },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<SortColumn>("name");
 
   const filteredRows = useMemo(
-    () => RESOURCES.filter((row) => rowMatchesFilters(row, filters)),
-    [filters]
+    () => volumes.filter((row) => rowMatchesFilters(row, filters)),
+    [volumes, filters]
   );
   const sortedRows = useMemo(
     () => sortResources(filteredRows, sortColumn, sortDirection),
