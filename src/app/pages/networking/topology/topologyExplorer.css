@@ -1,0 +1,173 @@
+.ocs-topo-explorer {
+  display: flex;
+  min-height: 36rem;
+  border: 1px solid var(--pf-t--global--border--color--default, #d2d2d2);
+  background: var(--pf-t--global--background--color--primary--default, #fff);
+}
+
+.ocs-topo-explorer__tree {
+  flex: 0 0 18rem;
+  overflow: auto;
+  border-right: 1px solid var(--pf-t--global--border--color--default, #d2d2d2);
+  padding: 0.5rem;
+}
+
+.ocs-topo-explorer__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ocs-topo-explorer__toolbar {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--pf-t--global--border--color--default, #d2d2d2);
+}
+
+.ocs-topo-explorer__heading {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.ocs-topo-explorer__source {
+  margin: 0;
+  max-width: 46rem;
+  color: var(--pf-t--global--text--color--subtle, #4d4d4d);
+  font-size: 0.875rem;
+}
+
+.ocs-topo-explorer__ladder {
+  display: grid;
+  grid-template-columns: 9rem repeat(var(--ocs-topo-bands), minmax(11rem, 1fr));
+  gap: 0.5rem;
+  padding: 1rem;
+  overflow: auto;
+  align-items: stretch;
+}
+
+.ocs-topo-explorer__band,
+.ocs-topo-explorer__tier,
+.ocs-topo-explorer__corner {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ocs-topo-explorer__band {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.ocs-topo-explorer__ns {
+  color: var(--pf-t--global--text--color--subtle, #4d4d4d);
+}
+
+.ocs-topo-explorer__tier {
+  padding-top: 0.5rem;
+}
+
+.ocs-topo-explorer__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0.25rem;
+  background: var(--pf-t--global--background--color--secondary--default, #f2f2f2);
+}
+
+.ocs-topo-explorer__card,
+.ocs-topo-explorer__chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem;
+  border: 1px solid var(--pf-t--global--border--color--default, #d2d2d2);
+  border-radius: 3px;
+  background: var(--pf-t--global--background--color--primary--default, #fff);
+  cursor: pointer;
+}
+
+.ocs-topo-explorer__card:hover,
+.ocs-topo-explorer__chip:hover,
+.ocs-topo-explorer__card:focus-visible,
+.ocs-topo-explorer__chip:focus-visible {
+  border-color: var(--pf-t--global--border--color--clicked, #0066cc);
+  outline: 2px solid var(--pf-t--global--border--color--clicked, #0066cc);
+  outline-offset: 1px;
+}
+
+.ocs-topo-explorer__chip {
+  font-weight: 500;
+}
+
+.ocs-topo-explorer__card-role,
+.ocs-topo-explorer__card-meta,
+.ocs-topo-explorer__unnamed {
+  color: var(--pf-t--global--text--color--subtle, #4d4d4d);
+  font-size: 0.75rem;
+}
+
+.ocs-topo-explorer__card-label {
+  font-size: 0.8125rem;
+  word-break: break-word;
+}
+
+.ocs-topo-explorer__collapse {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pf-t--global--color--brand--default, #0066cc);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.ocs-topo-explorer__unnamed {
+  margin: 0;
+}
+
+.ocs-topo-explorer__node-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.ocs-topo-explorer__chassis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ocs-topo-explorer__chassis li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--pf-t--global--border--color--default, #d2d2d2);
+}
+
+.ocs-topo-explorer__chassis-name {
+  font-weight: 500;
+}
+
+@media (max-width: 60rem) {
+  .ocs-topo-explorer {
+    flex-direction: column;
+  }
+
+  .ocs-topo-explorer__tree {
+    flex-basis: auto;
+    max-height: 16rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--pf-t--global--border--color--default, #d2d2d2);
+  }
+}

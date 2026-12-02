@@ -54,19 +54,30 @@ export type NetworkCreateResource =
   | "cluster-user-defined-network"
   | "node-network-configuration-policy";
 
-const CREATE_ITEMS: { id: NetworkCreateResource; label: string }[] = [
+export type TopologyEditorKind =
+  | NetworkCreateResource
+  | "service"
+  | "route"
+  | "network-policy"
+  | "multi-network-policy";
+
+const CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = [
   { id: "node-network-configuration", label: "Node network configuration" },
   { id: "network-attachment-definition", label: "NetworkAttachmentDefinition" },
   { id: "user-defined-network", label: "UserDefinedNetwork" },
   { id: "cluster-user-defined-network", label: "ClusterUserDefinedNetwork" },
   { id: "node-network-configuration-policy", label: "NodeNetworkConfigurationPolicy" },
+  { id: "service", label: "Service" },
+  { id: "route", label: "Route" },
+  { id: "network-policy", label: "NetworkPolicy" },
+  { id: "multi-network-policy", label: "MultiNetworkPolicy" },
 ];
 
 export function NetworkResourceCreateDropdown({
   onSelect,
   isDisabled = false,
 }: {
-  onSelect: (resource: NetworkCreateResource) => void;
+  onSelect: (resource: TopologyEditorKind) => void;
   isDisabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -113,6 +124,9 @@ type CreateFormProps<T> = {
   onCancel: () => void;
   onCreated: (record: T) => void;
   actionExtra?: ReactNode;
+  mode?: "create" | "edit";
+  initialName?: string;
+  initialNamespace?: string;
 };
 
 function CreateFormActions({
@@ -120,11 +134,13 @@ function CreateFormActions({
   onCancel,
   onCreate,
   actionExtra,
+  submitLabel = "Create",
 }: {
   canCreate: boolean;
   onCancel: () => void;
   onCreate: () => void;
   actionExtra?: ReactNode;
+  submitLabel?: string;
 }) {
   return (
     <Flex
@@ -134,7 +150,7 @@ function CreateFormActions({
       className="pf-v6-u-mt-lg ocs-net-topo-create-form__actions"
     >
       <Button variant="primary" isDisabled={!canCreate} onClick={onCreate}>
-        Create
+        {submitLabel}
       </Button>
       <Button variant="secondary" onClick={onCancel}>
         Cancel
@@ -144,7 +160,14 @@ function CreateFormActions({
   );
 }
 
-export function CreateNadForm({ onCancel, onCreated, actionExtra }: CreateFormProps<NadRecord>) {
+export function CreateNadForm({
+  onCancel,
+  onCreated,
+  actionExtra,
+  mode = "create",
+  initialName,
+  initialNamespace,
+}: CreateFormProps<NadRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: nadFormToYaml,
@@ -152,7 +175,11 @@ export function CreateNadForm({ onCancel, onCreated, actionExtra }: CreateFormPr
       schemaTitle: "NetworkAttachmentDefinition",
       schemaFields: NAD_YAML_SCHEMA,
     },
-    { name: generateNadName(), namespace: PROTOTYPE_NS, type: "Linux bridge" }
+    {
+      name: initialName || generateNadName(),
+      namespace: initialNamespace || PROTOTYPE_NS,
+      type: "Linux bridge",
+    }
   );
 
   const canCreate =
@@ -163,6 +190,16 @@ export function CreateNadForm({ onCancel, onCreated, actionExtra }: CreateFormPr
   const handleCreate = () => {
     if (!canCreate) return;
     const { name, namespace, type } = sync.formState;
+    if (mode === "edit") {
+      onCreated({
+        name: name.trim(),
+        namespace: namespace.trim(),
+        type,
+        networkType: "bridge",
+        description: "Edited from the topology.",
+      });
+      return;
+    }
     onCreated(createNad({ name, namespace, type }));
   };
 
@@ -213,12 +250,20 @@ export function CreateNadForm({ onCancel, onCreated, actionExtra }: CreateFormPr
         onCancel={onCancel}
         onCreate={handleCreate}
         actionExtra={actionExtra}
+        submitLabel={mode === "edit" ? "Save" : "Create"}
       />
     </>
   );
 }
 
-export function CreateUdnForm({ onCancel, onCreated, actionExtra }: CreateFormProps<UdnRecord>) {
+export function CreateUdnForm({
+  onCancel,
+  onCreated,
+  actionExtra,
+  mode = "create",
+  initialName,
+  initialNamespace,
+}: CreateFormProps<UdnRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: udnFormToYaml,
@@ -226,7 +271,7 @@ export function CreateUdnForm({ onCancel, onCreated, actionExtra }: CreateFormPr
       schemaTitle: "UserDefinedNetwork",
       schemaFields: UDN_YAML_SCHEMA,
     },
-    { project: PROTOTYPE_NS, name: generateUdnName(), cidr: "10.128.0.0/24" }
+    { project: initialNamespace || PROTOTYPE_NS, name: initialName || generateUdnName(), cidr: "10.128.0.0/24" }
   );
 
   const canCreate =
@@ -238,6 +283,18 @@ export function CreateUdnForm({ onCancel, onCreated, actionExtra }: CreateFormPr
   const handleCreate = () => {
     if (!canCreate) return;
     const { project, name, cidr } = sync.formState;
+    if (mode === "edit") {
+      onCreated({
+        name: name.trim(),
+        kind: "UDN",
+        namespace: project.trim(),
+        topology: "Layer3",
+        mtu: "1400",
+        condition: "Ready",
+        description: "Edited from the topology.",
+      });
+      return;
+    }
     onCreated(createUdn({ name, namespace: project, subnetCidr: cidr }));
   };
 
@@ -300,12 +357,19 @@ export function CreateUdnForm({ onCancel, onCreated, actionExtra }: CreateFormPr
         onCancel={onCancel}
         onCreate={handleCreate}
         actionExtra={actionExtra}
+        submitLabel={mode === "edit" ? "Save" : "Create"}
       />
     </>
   );
 }
 
-export function CreateClusterUdnForm({ onCancel, onCreated, actionExtra }: CreateFormProps<UdnRecord>) {
+export function CreateClusterUdnForm({
+  onCancel,
+  onCreated,
+  actionExtra,
+  mode = "create",
+  initialName,
+}: CreateFormProps<UdnRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: cudnFormToYaml,
@@ -313,13 +377,24 @@ export function CreateClusterUdnForm({ onCancel, onCreated, actionExtra }: Creat
       schemaTitle: "ClusterUserDefinedNetwork",
       schemaFields: CUDN_YAML_SCHEMA,
     },
-    { name: generateCudnName(), cidr: "10.132.0.0/16", matchLabels: "app=frontend" }
+    { name: initialName || generateCudnName(), cidr: "10.132.0.0/16", matchLabels: "app=frontend" }
   );
 
   const canCreate = sync.canSubmit && sync.formState.name.trim().length > 0 && isValidCidr(sync.formState.cidr);
 
   const handleCreate = () => {
     if (!canCreate) return;
+    if (mode === "edit") {
+      onCreated({
+        name: sync.formState.name.trim(),
+        kind: "CUDN",
+        topology: "Layer2",
+        mtu: "1400",
+        condition: "Ready",
+        description: "Edited from the topology.",
+      });
+      return;
+    }
     onCreated(createCudn({ name: sync.formState.name, subnetCidr: sync.formState.cidr }));
   };
 
@@ -380,12 +455,19 @@ export function CreateClusterUdnForm({ onCancel, onCreated, actionExtra }: Creat
         onCancel={onCancel}
         onCreate={handleCreate}
         actionExtra={actionExtra}
+        submitLabel={mode === "edit" ? "Save" : "Create"}
       />
     </>
   );
 }
 
-export function CreateNncpForm({ onCancel, onCreated, actionExtra }: CreateFormProps<NncpRecord>) {
+export function CreateNncpForm({
+  onCancel,
+  onCreated,
+  actionExtra,
+  mode = "create",
+  initialName,
+}: CreateFormProps<NncpRecord>) {
   const sync = useSyncedFormYaml(
     {
       toYaml: nncpFormToYaml,
@@ -393,13 +475,17 @@ export function CreateNncpForm({ onCancel, onCreated, actionExtra }: CreateFormP
       schemaTitle: "NodeNetworkConfigurationPolicy",
       schemaFields: NNCP_YAML_SCHEMA,
     },
-    { name: generateNncpName() }
+    { name: initialName || generateNncpName() }
   );
 
   const canCreate = sync.canSubmit && sync.formState.name.trim().length > 0;
 
   const handleCreate = () => {
     if (!canCreate) return;
+    if (mode === "edit") {
+      onCreated({ name: sync.formState.name.trim(), status: "Available" });
+      return;
+    }
     onCreated(createNncp({ name: sync.formState.name }));
   };
 
@@ -435,6 +521,7 @@ export function CreateNncpForm({ onCancel, onCreated, actionExtra }: CreateFormP
         onCancel={onCancel}
         onCreate={handleCreate}
         actionExtra={actionExtra}
+        submitLabel={mode === "edit" ? "Save" : "Create"}
       />
     </>
   );

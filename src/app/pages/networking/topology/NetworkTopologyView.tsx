@@ -48,7 +48,9 @@ import NetworkTopologyCreatePanel, {
   type NetworkTopologyNncWizardProps,
 } from "../NetworkTopologyCreatePanel";
 import NodeNetworkTableList from "../NodeNetworkTableList";
-import type { NetworkCreateResource } from "../networkingCreateModals";
+import type { TopologyEditorKind } from "../networkingCreateModals";
+import { CreateSelectionConflictModal } from "../CreateSelectionConflictModal";
+import { editorFromSelection, type TopologyEditorSession } from "../topologyEditor";
 import type { NadRecord, NncpRecord, UdnRecord } from "../networkingMockData";
 import type { NodeNetworkViewMode } from "../nodeNetworkViewMode";
 import type { ResourceLifecycleAction, ResourceLifecycleTarget } from "../networkTopologyState";
@@ -131,7 +133,7 @@ export type NetworkTopologyPanelProps = {
   onGroupsChange?: (groups: WorkerNodeGroup[]) => void;
   onResourceLifecycleAction?: (target: ResourceLifecycleTarget, action: ResourceLifecycleAction) => void;
   onAttachStandaloneToGroup?: (resourceId: string, groupId: string, connectToResourceId?: string) => void;
-  onCreateResource?: (resource: NetworkCreateResource) => void;
+  onCreateResource?: (resource: TopologyEditorKind) => void;
   onOpenWorkerNodeModal?: () => void;
   onRequestRemoveWorkerGroup?: (worker: { id: string; shortName: string; hostname: string }) => void;
   onNadCreated?: (record: NadRecord) => void;
@@ -150,8 +152,8 @@ export type NetworkTopologyPanelProps = {
   onViewModeChange?: (mode: NodeNetworkViewMode) => void;
   /** Hide Create in the canvas toolbar when it is shown next to the page title. */
   hideToolbarCreateActions?: boolean;
-  activeCreateResource?: NetworkCreateResource | null;
-  onActiveCreateResourceChange?: (resource: NetworkCreateResource | null) => void;
+  activeCreateResource?: TopologyEditorKind | null;
+  onActiveCreateResourceChange?: (resource: TopologyEditorKind | null) => void;
   topologyScale?: TopologyDataScale;
   onTopologyScaleChange?: (scale: TopologyDataScale) => void;
 };
@@ -237,10 +239,20 @@ export default function NetworkTopologyView({
   const [queryState, setQueryState] = useState<TopologyQueryState>(createEmptyQueryState);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [pathTraceActive, setPathTraceActive] = useState(false);
-  const [internalCreateResource, setInternalCreateResource] = useState<NetworkCreateResource | null>(null);
+  const [internalCreateResource, setInternalCreateResource] = useState<TopologyEditorKind | null>(null);
+  const [editSession, setEditSession] = useState<TopologyEditorSession | null>(null);
+  const [selectionConflictOpen, setSelectionConflictOpen] = useState(false);
   const activeCreateResource = activeCreateResourceProp !== undefined ? activeCreateResourceProp : internalCreateResource;
+  const editor: TopologyEditorSession | null =
+    editSession ?? (activeCreateResource ? { kind: activeCreateResource, mode: "create" } : null);
+  const editorRef = useRef<TopologyEditorSession | null>(null);
+  const selectedIdsRef = useRef<string[]>([]);
+  const pendingIdsRef = useRef<string[] | null>(null);
+  const pendingAfterCloseRef = useRef<(() => void) | null>(null);
+  editorRef.current = editor;
+  selectedIdsRef.current = selectedIds;
   const setActiveCreateResource = useCallback(
-    (resource: NetworkCreateResource | null) => {
+    (resource: TopologyEditorKind | null) => {
       if (onActiveCreateResourceChange) {
         onActiveCreateResourceChange(resource);
         return;
@@ -324,7 +336,16 @@ export default function NetworkTopologyView({
     visualization.registerLayoutFactory(networkTopologyLayoutFactory);
     visualization.registerComponentFactory(networkTopologyComponentFactory);
     visualization.addEventListener(SELECTION_EVENT, (ids: string[]) => {
-      setSelectedIds(Array.isArray(ids) ? ids : []);
+      const next = Array.isArray(ids) ? ids : [];
+      const current = selectedIdsRef.current;
+      if (editorRef.current && (next[0] ?? "") !== (current[0] ?? "")) {
+        pendingIdsRef.current = next;
+        setSelectionConflictOpen(true);
+        const state = visualization.getState() as { selectedIds?: string[] };
+        state.selectedIds = current;
+        return;
+      }
+      setSelectedIds(next);
     });
     visualization.addEventListener(GRAPH_LAYOUT_END_EVENT, () => {
       try {
@@ -494,6 +515,11 @@ export default function NetworkTopologyView({
     [groups, standaloneResources, crossEdges]
   );
 
+  const closeEditor = useCallback(() => {
+    setEditSession(null);
+    setActiveCreateResource(null);
+  }, [setActiveCreateResource]);
+
   const handleConfigureResource = useCallback(
     (selection: TopologyDetailSelection) => {
       if (selection.edgeData) {
@@ -501,6 +527,16 @@ export default function NetworkTopologyView({
           title: "Configure this connection via the associated NNCP or network resource",
           variant: "info",
         });
+        return;
+      }
+      const nextEditor = editorFromSelection(selection);
+      if (nextEditor) {
+        if (editorRef.current) {
+          pendingAfterCloseRef.current = () => setEditSession(nextEditor);
+          setSelectionConflictOpen(true);
+          return;
+        }
+        setEditSession(nextEditor);
         return;
       }
       const path = resolveConfigurePath(selection);
@@ -1035,10 +1071,10 @@ export default function NetworkTopologyView({
         ) : (
           <>
             {topologyCanvas}
-            {activeCreateResource ? (
+            {editor ? (
               <NetworkTopologyCreatePanel
-                resource={activeCreateResource}
-                onClose={() => setActiveCreateResource(null)}
+                session={editor}
+                onClose={closeEditor}
                 nncWizard={nncWizard}
                 onNadCreated={onNadCreated}
                 onUdnCreated={onUdnCreated}
@@ -1046,6 +1082,24 @@ export default function NetworkTopologyView({
                 onNncpCreated={onNncpCreated}
               />
             ) : null}
+            <CreateSelectionConflictModal
+              isOpen={selectionConflictOpen}
+              onKeepEditing={() => {
+                pendingIdsRef.current = null;
+                pendingAfterCloseRef.current = null;
+                setSelectionConflictOpen(false);
+              }}
+              onCloseForm={() => {
+                const ids = pendingIdsRef.current;
+                const after = pendingAfterCloseRef.current;
+                pendingIdsRef.current = null;
+                pendingAfterCloseRef.current = null;
+                setSelectionConflictOpen(false);
+                closeEditor();
+                if (ids) setSelectedIds(ids);
+                after?.();
+              }}
+            />
           </>
         )}
       </div>

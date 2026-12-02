@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
-import { Form, FormGroup, FormHelperText, FormSelect, FormSelectOption, TextInput } from "@patternfly/react-core";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Button, Flex, Form, FormGroup, FormHelperText, FormSelect, FormSelectOption, TextInput } from "@patternfly/react-core";
 import NamespaceSelect from "../../components/NamespaceSelect";
 import { ResourceCreatePageShell } from "../../components/prototype/ResourceCreatePageShell";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
@@ -206,11 +206,15 @@ function PolicyForm({
   initialKind,
   initialTemplateId,
   onSave,
+  presentation = "page",
+  onCancel,
 }: {
   existing?: NetworkPolicyRecord;
   initialKind: PolicyKind;
   initialTemplateId?: string | null;
   onSave: (policy: NetworkPolicyRecord, mode: "edit" | "create") => void;
+  presentation?: "page" | "modal";
+  onCancel?: () => void;
 }) {
   const initialState = useMemo(
     () => (existing ? formFromPolicy(existing) : blankForm(initialKind)),
@@ -246,21 +250,7 @@ function PolicyForm({
     applyTemplate(initialTemplateId);
   });
 
-  return (
-    <ResourceCreatePageShell
-      breadcrumbs={[
-        { label: "Home", path: "/" },
-        NETWORKING_CRUMB,
-        { label: "NetworkPolicies", path: "/networking/networkpolicies" },
-        { label: title },
-      ]}
-      title={title}
-      description="The same form edits an existing policy or creates one from a template. YAML stays available for fields the form does not map."
-      listPath="/networking/networkpolicies"
-      canCreate={sync.canSubmit && state.name.trim().length > 0 && expressionsValid(state.matchExpressions)}
-      submitLabel={existing ? "Save" : "Create"}
-      onCreate={() => onSave(toRecord(state, existing), existing ? "edit" : "create")}
-    >
+  const formBody = (
       <Form>
         <DualModeCreateLayout
           viewMode={sync.viewMode}
@@ -367,6 +357,78 @@ function PolicyForm({
           </FormGroup>
         </DualModeCreateLayout>
       </Form>
+  );
+
+  if (presentation === "modal") {
+    const fullEditor = `/networking/networkpolicies/create?kind=${
+      state.kind === "MultiNetworkPolicy" ? "multinetworkpolicy" : "networkpolicy"
+    }`;
+    return (
+      <div className="ocs-topology-editor-form">
+        {formBody}
+        <Flex gap={{ default: "gapMd" }} alignItems={{ default: "alignItemsCenter" }} className="pf-v6-u-mt-lg">
+          <Button
+            variant="primary"
+            isDisabled={!sync.canSubmit || !state.name.trim() || !expressionsValid(state.matchExpressions)}
+            onClick={() => onSave(toRecord(state, existing), existing ? "edit" : "create")}
+          >
+            {existing ? "Save" : "Create"}
+          </Button>
+          <Button variant="link" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="link" component={(props) => <Link {...props} to={fullEditor} />}>
+            Open full editor
+          </Button>
+        </Flex>
+      </div>
+    );
+  }
+
+  return (
+    <ResourceCreatePageShell
+      breadcrumbs={[
+        { label: "Home", path: "/" },
+        NETWORKING_CRUMB,
+        { label: "NetworkPolicies", path: "/networking/networkpolicies" },
+        { label: title },
+      ]}
+      title={title}
+      description="The same form edits an existing policy or creates one from a template. YAML stays available for fields the form does not map."
+      listPath="/networking/networkpolicies"
+      canCreate={sync.canSubmit && state.name.trim().length > 0 && expressionsValid(state.matchExpressions)}
+      submitLabel={existing ? "Save" : "Create"}
+      onCreate={() => onSave(toRecord(state, existing), existing ? "edit" : "create")}
+    >
+      {formBody}
     </ResourceCreatePageShell>
+  );
+}
+
+export function NetworkPolicyModalForm({
+  kind,
+  onCancel,
+  onDone,
+}: {
+  kind: PolicyKind;
+  onCancel: () => void;
+  onDone: () => void;
+}) {
+  const { pushToast } = useToast();
+  return (
+    <PolicyForm
+      initialKind={kind}
+      presentation="modal"
+      onCancel={onCancel}
+      onSave={(policy, mode) => {
+        saveNetworkPolicy(policy);
+        pushToast({
+          variant: "success",
+          title: mode === "edit" ? `Updated ${policy.name}.` : `Created ${policy.kind} ${policy.name}.`,
+          href: policyDetailPath(policy),
+        });
+        onDone();
+      }}
+    />
   );
 }

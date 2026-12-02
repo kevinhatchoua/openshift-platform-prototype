@@ -1,6 +1,7 @@
 import { Modal, ModalBody, ModalHeader } from "@patternfly/react-core";
 import NodeNetworkConfigurationWizard from "./NodeNetworkConfigurationWizard";
 import { CreateLightSpeedAssist } from "./networkingCreateLightSpeedAssist";
+import { NetworkPolicyModalForm } from "./NetworkPolicyFormPage";
 import {
   CreateClusterUdnForm,
   CreateNadForm,
@@ -9,6 +10,8 @@ import {
   type NetworkCreateResource,
 } from "./networkingCreateModals";
 import type { NadRecord, NncpRecord, UdnRecord } from "./networkingMockData";
+import { TopologyRouteForm, TopologyServiceForm } from "./topologyShellForms";
+import { editorTitle, type TopologyEditorSession } from "./topologyEditor";
 
 export const CREATE_RESOURCE_TITLES: Record<NetworkCreateResource, string> = {
   "node-network-configuration": "Node network configuration",
@@ -30,7 +33,8 @@ export type NetworkTopologyNncWizardProps = {
 };
 
 type NetworkTopologyCreatePanelProps = {
-  resource: NetworkCreateResource;
+  resource?: NetworkCreateResource;
+  session?: TopologyEditorSession;
   onClose: () => void;
   nncWizard?: NetworkTopologyNncWizardProps;
   onNadCreated?: (record: NadRecord) => void;
@@ -41,6 +45,7 @@ type NetworkTopologyCreatePanelProps = {
 
 export default function NetworkTopologyCreatePanel({
   resource,
+  session: sessionProp,
   onClose,
   nncWizard,
   onNadCreated,
@@ -48,7 +53,12 @@ export default function NetworkTopologyCreatePanel({
   onCudnCreated,
   onNncpCreated,
 }: NetworkTopologyCreatePanelProps) {
-  if (resource === "node-network-configuration" && nncWizard) {
+  const session: TopologyEditorSession | null =
+    sessionProp ?? (resource ? { kind: resource, mode: "create" } : null);
+  if (!session) return null;
+  const resourceKind = session.kind;
+
+  if (resourceKind === "node-network-configuration" && nncWizard) {
     return (
       <NodeNetworkConfigurationWizard
         variant="overlay"
@@ -67,52 +77,80 @@ export default function NetworkTopologyCreatePanel({
 
   return (
     <Modal
-      className="ocs-nnc-create-modal"
+      className="ocs-nnc-create-modal ocs-topology-editor-modal"
+      backdropClassName="ocs-topology-editor-backdrop"
       variant="large"
       isOpen
       onClose={onClose}
       aria-labelledby={CREATE_MODAL_TITLE_ID}
     >
-      <ModalHeader title={CREATE_RESOURCE_TITLES[resource]} labelId={CREATE_MODAL_TITLE_ID} />
+      <ModalHeader title={editorTitle(session)} labelId={CREATE_MODAL_TITLE_ID} />
       <ModalBody>
-        {resource === "network-attachment-definition" ? (
+        {resourceKind === "network-attachment-definition" ? (
           <CreateNadForm
+            key={`${session.mode}-${session.initialName ?? ""}`}
+            mode={session.mode}
+            initialName={session.initialName}
+            initialNamespace={session.initialNamespace}
             onCancel={onClose}
-            actionExtra={<CreateLightSpeedAssist resource={resource} />}
+            actionExtra={<CreateLightSpeedAssist resource={resourceKind} />}
             onCreated={(record) => {
               onNadCreated?.(record);
               onClose();
             }}
           />
         ) : null}
-        {resource === "user-defined-network" ? (
+        {resourceKind === "user-defined-network" ? (
           <CreateUdnForm
+            key={`${session.mode}-${session.initialName ?? ""}`}
+            mode={session.mode}
+            initialName={session.initialName}
+            initialNamespace={session.initialNamespace}
             onCancel={onClose}
-            actionExtra={<CreateLightSpeedAssist resource={resource} />}
+            actionExtra={<CreateLightSpeedAssist resource={resourceKind} />}
             onCreated={(record) => {
               onUdnCreated?.(record);
               onClose();
             }}
           />
         ) : null}
-        {resource === "cluster-user-defined-network" ? (
+        {resourceKind === "cluster-user-defined-network" ? (
           <CreateClusterUdnForm
+            key={`${session.mode}-${session.initialName ?? ""}`}
+            mode={session.mode}
+            initialName={session.initialName}
             onCancel={onClose}
-            actionExtra={<CreateLightSpeedAssist resource={resource} />}
+            actionExtra={<CreateLightSpeedAssist resource={resourceKind} />}
             onCreated={(record) => {
               onCudnCreated?.(record);
               onClose();
             }}
           />
         ) : null}
-        {resource === "node-network-configuration-policy" ? (
+        {resourceKind === "node-network-configuration-policy" ? (
           <CreateNncpForm
+            key={`${session.mode}-${session.initialName ?? ""}`}
+            mode={session.mode}
+            initialName={session.initialName}
             onCancel={onClose}
-            actionExtra={<CreateLightSpeedAssist resource={resource} />}
+            actionExtra={<CreateLightSpeedAssist resource={resourceKind} />}
             onCreated={(record) => {
               onNncpCreated?.(record);
               onClose();
             }}
+          />
+        ) : null}
+        {resourceKind === "service" ? (
+          <TopologyServiceForm key={`${session.mode}-${session.initialName ?? "new"}`} session={session} onCancel={onClose} onDone={onClose} />
+        ) : null}
+        {resourceKind === "route" ? (
+          <TopologyRouteForm key={`${session.mode}-${session.initialName ?? "new"}`} session={session} onCancel={onClose} onDone={onClose} />
+        ) : null}
+        {resourceKind === "network-policy" || resourceKind === "multi-network-policy" ? (
+          <NetworkPolicyModalForm
+            kind={resourceKind === "multi-network-policy" ? "MultiNetworkPolicy" : "NetworkPolicy"}
+            onCancel={onClose}
+            onDone={onClose}
           />
         ) : null}
       </ModalBody>

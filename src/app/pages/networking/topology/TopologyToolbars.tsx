@@ -21,7 +21,7 @@ import FilterIcon from "@patternfly/react-icons/dist/esm/icons/filter-icon";
 import QuestionCircleIcon from "@patternfly/react-icons/dist/esm/icons/question-circle-icon";
 import { type NncProfile } from "../networkTopologyData";
 import TopologyViewToggle from "../TopologyViewToggle";
-import { NetworkResourceCreateDropdown, type NetworkCreateResource } from "../networkingCreateModals";
+import { NetworkResourceCreateDropdown, type TopologyEditorKind } from "../networkingCreateModals";
 import type { NodeNetworkViewMode } from "../nodeNetworkViewMode";
 import { filterOptionsForPerspective, TOPOLOGY_PERSPECTIVES, type TopologyPerspective, type TopologyResourceFilter } from "./topologyPerspective";
 import { TOPOLOGY_LAYOUTS, type TopologyLayoutId } from "./topologyLayouts";
@@ -52,7 +52,7 @@ type UnifiedToolbarProps = {
   onShowShortcuts: () => void;
   showCreateActions?: boolean;
   isCreateEnabled: boolean;
-  onCreateSelect: (resource: NetworkCreateResource) => void;
+  onCreateSelect: (resource: TopologyEditorKind) => void;
   showNncSwitcher: boolean;
   physicalNetworkName?: string;
   nncProfiles: NncProfile[];

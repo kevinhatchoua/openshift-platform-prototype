@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
-import { Button, Content, Flex, FlexItem } from "@patternfly/react-core";
+import { Content } from "@patternfly/react-core";
 import { useToast } from "../../contexts/ToastContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import NetworkTopologyPanel from "./NetworkTopologyPanel";
+import NetworkTopologyCreatePanel from "./NetworkTopologyCreatePanel";
+import TopologyExplorer from "./topology/TopologyExplorer";
 import { OpenWorkerNodeModal } from "./OpenWorkerNodeModal";
 import {
   RemoveWorkerNodeGroupModal,
@@ -11,12 +12,13 @@ import {
 } from "./RemoveWorkerNodeGroupModal";
 import { topologyWorkerCatalogFromGroups } from "./networkTopologyData";
 import { NNC_WIZARD_STEPS } from "./NodeNetworkConfigurationWizard";
-import { NetworkResourceCreateDropdown, type NetworkCreateResource } from "./networkingCreateModals";
+import { NetworkResourceCreateDropdown, type TopologyEditorKind } from "./networkingCreateModals";
+import { CreateSelectionConflictModal } from "./CreateSelectionConflictModal";
+import type { TopologyEditorSession } from "./topologyEditor";
 import { nadDetailPath } from "./networkingMockData";
 import NmStateOperatorBlockedState from "./NmStateOperatorBlockedState";
 import { NetworkingPageShell } from "./networkingShared";
 import { NetworkingTopologyTechPreviewAlert } from "./NetworkingTechPreview";
-import { MigrationReviewModal } from "./MigrationReviewModal";
 import { useNmStateDependencyBlocked } from "./useNmStateDependencyBlocked";
 import { useNetworkTopologyState } from "./networkTopologyState";
 import { useNodeNetworkConfigurationCreate } from "./useNodeNetworkConfigurationCreate";
@@ -34,7 +36,6 @@ export default function NodeNetworkConfigurationStage({
   dismissToast,
   wrapInPageShell = false,
 }: NodeNetworkConfigurationStageProps) {
-  const navigate = useNavigate();
   const { networkingRelease } = usePrototypeDemo();
   const nmstateBlocked = useNmStateDependencyBlocked();
   const { viewMode, setViewMode } = useNodeNetworkViewMode();
@@ -59,10 +60,22 @@ export default function NodeNetworkConfigurationStage({
     applyResourceLifecycleAction,
   } = useNetworkTopologyState();
   const [workerNodeModalOpen, setWorkerNodeModalOpen] = useState(false);
-  const [migrationReviewOpen, setMigrationReviewOpen] = useState(false);
   const [workerRemovalTarget, setWorkerRemovalTarget] = useState<WorkerNodeRemovalTarget | null>(null);
-  const [activeCreateResource, setActiveCreateResource] = useState<NetworkCreateResource | null>(null);
-
+  const [editor, setEditor] = useState<TopologyEditorSession | null>(null);
+  const [editorConflictOpen, setEditorConflictOpen] = useState(false);
+  const [pendingEditorAction, setPendingEditorAction] = useState<(() => void) | null>(null);
+  const activeCreateResource = editor?.mode === "create" ? editor.kind : null;
+  const guardEditor = useCallback(
+    (action: () => void) => {
+      if (editor) {
+        setPendingEditorAction(() => action);
+        setEditorConflictOpen(true);
+        return;
+      }
+      action();
+    },
+    [editor]
+  );
   const {
     openFormWizard,
     activeStep,
@@ -74,6 +87,14 @@ export default function NodeNetworkConfigurationStage({
     successTitle: (configName) =>
       `Successfully created node network configuration for ${configName}. Assign worker nodes from the topology Assigned Nodes tab.`,
   });
+
+  const openEditor = useCallback(
+    (session: TopologyEditorSession) => {
+      setEditor(session);
+      if (session.kind === "node-network-configuration") openFormWizard();
+    },
+    [openFormWizard]
+  );
 
   const handleAttachStandaloneToGroup = useCallback(
     (resourceId: string, groupId: string, connectToResourceId?: string) => {
@@ -127,6 +148,100 @@ export default function NodeNetworkConfigurationStage({
 
   const workerCatalog = useMemo(() => topologyWorkerCatalogFromGroups(groups), [groups]);
 
+  const savedVerb = editor?.mode === "edit" ? "Updated" : "Created";
+  const createPanel = editor ? (
+    <NetworkTopologyCreatePanel
+      session={editor}
+      onClose={() => setEditor(null)}
+      nncWizard={{
+        activeStep,
+        onActiveStepChange: setActiveStep,
+        physicalNetworkName,
+        onPhysicalNetworkNameChange: setPhysicalNetworkName,
+        onCreate: handleCreateConfiguration,
+        onOpen: openFormWizard,
+      }}
+      onNadCreated={(record) => {
+        pushToast({
+          variant: "success",
+          title: `${savedVerb} NetworkAttachmentDefinition ${record.name}.`,
+          href: nadDetailPath(record.namespace, record.name),
+        });
+      }}
+      onUdnCreated={(record) => {
+        pushToast({
+          variant: "success",
+          title: `${savedVerb} UserDefinedNetwork ${record.name}.`,
+        });
+      }}
+      onCudnCreated={(record) => {
+        pushToast({
+          variant: "success",
+          title: `${savedVerb} ClusterUserDefinedNetwork ${record.name}.`,
+        });
+      }}
+      onNncpCreated={(record) => {
+        pushToast({
+          variant: "success",
+          title: `${savedVerb} NodeNetworkConfigurationPolicy ${record.name}.`,
+          href: "/networking/nodenetworkconfigurationpolicy",
+        });
+      }}
+    />
+  ) : null;
+
+  const editorConflict = (
+    <CreateSelectionConflictModal
+      isOpen={editorConflictOpen}
+      onKeepEditing={() => {
+        setPendingEditorAction(null);
+        setEditorConflictOpen(false);
+      }}
+      onCloseForm={() => {
+        const action = pendingEditorAction;
+        setPendingEditorAction(null);
+        setEditorConflictOpen(false);
+        setEditor(null);
+        action?.();
+      }}
+    />
+  );
+
+  if (networkingRelease === "5.2") {
+    return (
+      <>
+        <NetworkingPageShell
+          title="Network configuration"
+          path="/networking/topology"
+          className="ocs-net-topo-page"
+          createButton={
+            <NetworkResourceCreateDropdown
+              onSelect={(kind: TopologyEditorKind) => {
+                guardEditor(() => openEditor({ kind, mode: "create" }));
+              }}
+            />
+          }
+          extraHeader={
+            <>
+              <Content component="p" className="ocs-net-topo-page-desc">
+                Logical networks from the cnv-1 OVN snapshot. Open a node for the physical view. NMState is required
+                only for that node view.
+              </Content>
+              <NetworkingTopologyTechPreviewAlert />
+            </>
+          }
+        >
+          <TopologyExplorer
+            guard={guardEditor}
+            onEditNetwork={(session) => openEditor(session)}
+          />
+        </NetworkingPageShell>
+        {createPanel}
+        {editorConflict}
+      </>
+    );
+  }
+
   const panel = nmstateBlocked ? (
     <NmStateOperatorBlockedState surfaceName="Topology" />
   ) : (
@@ -156,8 +271,8 @@ export default function NodeNetworkConfigurationStage({
         hideToolbarCreateActions={wrapInPageShell}
         activeCreateResource={activeCreateResource}
         onActiveCreateResourceChange={(resource) => {
-          setActiveCreateResource(resource);
-          if (resource) openFormWizard();
+          setEditor(resource ? { kind: resource, mode: "create" } : null);
+          if (resource === "node-network-configuration") openFormWizard();
         }}
         nncWizard={{
           activeStep,
@@ -171,8 +286,8 @@ export default function NodeNetworkConfigurationStage({
           pushToast({
             variant: "success",
             title: `Created NetworkAttachmentDefinition ${record.name}.`,
+            href: nadDetailPath(record.namespace, record.name),
           });
-          navigate(nadDetailPath(record.namespace, record.name));
         }}
         onUdnCreated={(record) => {
           addLogicalNetwork(record);
@@ -192,8 +307,8 @@ export default function NodeNetworkConfigurationStage({
           pushToast({
             variant: "success",
             title: `Created NodeNetworkConfigurationPolicy ${record.name}.`,
+            href: "/networking/nodenetworkconfigurationpolicy",
           });
-          navigate("/networking/nodenetworkconfigurationpolicy");
         }}
       />
     </div>
@@ -217,7 +332,6 @@ export default function NodeNetworkConfigurationStage({
         onClose={() => setWorkerRemovalTarget(null)}
         onConfirm={confirmRemoveWorkerGroup}
       />
-      <MigrationReviewModal isOpen={migrationReviewOpen} onClose={() => setMigrationReviewOpen(false)} />
     </>
   );
 
@@ -228,25 +342,6 @@ export default function NodeNetworkConfigurationStage({
           title="Network configuration"
           path="/networking/topology"
           className="ocs-net-topo-page"
-          createButton={
-            networkingRelease === "5.2" ? (
-              <Flex spaceItems={{ default: "spaceItemsSm" }} alignItems={{ default: "alignItemsCenter" }}>
-                <FlexItem>
-                  <Button variant="secondary" onClick={() => setMigrationReviewOpen(true)}>
-                    Migration review
-                  </Button>
-                </FlexItem>
-                <FlexItem>
-                  <NetworkResourceCreateDropdown
-                    onSelect={(resource) => {
-                      setActiveCreateResource(resource);
-                      openFormWizard();
-                    }}
-                  />
-                </FlexItem>
-              </Flex>
-            ) : undefined
-          }
           extraHeader={
             <>
               <Content component="p" className="ocs-net-topo-page-desc">

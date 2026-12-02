@@ -3318,6 +3318,19 @@ html.dark .ocs-net-topo-panel__stage .ocs-net-topo-create-drawer.pf-v6-c-drawer_
   background-color: inherit;
 }
 
+.ocs-topology-editor-backdrop {
+  pointer-events: none;
+}
+
+.ocs-topology-editor-modal.pf-v6-c-modal-box {
+  pointer-events: auto;
+}
+
+.ocs-topology-editor-modal .pf-v6-c-modal-box__body {
+  max-height: min(70vh, 720px);
+  overflow: auto;
+}
+
 .ocs-nnc-create-modal.pf-v6-c-modal-box {
   max-height: calc(100dvh - var(--pf-t--global--spacer--xl));
 }

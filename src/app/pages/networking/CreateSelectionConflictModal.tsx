@@ -22,8 +22,8 @@ export function CreateSelectionConflictModal({
       <ModalHeader title="Close the create form?" labelId="create-selection-conflict-title" />
       <ModalBody>
         <Content component="p">
-          A create form is open. The network path is read-only, so selecting another resource does not edit it.
-          Viewing that resource closes the form you have open.
+          A create or edit form is open. Selecting another resource does not change that form.
+          Viewing the resource closes the form you have open.
         </Content>
       </ModalBody>
       <ModalFooter>

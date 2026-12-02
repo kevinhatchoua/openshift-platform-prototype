@@ -134,7 +134,7 @@ import {
   type CanvasLayoutMode,
 } from "./topologyCanvasLayout";
 import { computeGroupHullPath, HULL_RADIAL_PADDING, RESOURCE_VISUAL_BLEED } from "./topologyGroupHull";
-import { NetworkResourceCreateDropdown, type NetworkCreateResource } from "./networkingCreateModals";
+import { NetworkResourceCreateDropdown, type TopologyEditorKind } from "./networkingCreateModals";
 import NodeNetworkTableList, { type TableResourceConnection } from "./NodeNetworkTableList";
 import TopologyResourceActionsMenu from "./TopologyResourceActionsMenu";
 import TopologyViewToggle from "./TopologyViewToggle";
@@ -1909,7 +1909,7 @@ export default function NetworkTopologyPanel({
   onWorkerAssignmentChange?: (logicalId: string, workerId: string, assigned: boolean) => void;
   onResourceLifecycleAction?: (target: ResourceLifecycleTarget, action: ResourceLifecycleAction) => void;
   onAttachStandaloneToGroup?: (resourceId: string, groupId: string, connectToResourceId?: string) => void;
-  onCreateResource?: (resource: NetworkCreateResource) => void;
+  onCreateResource?: (resource: TopologyEditorKind) => void;
   onOpenWorkerNodeModal?: () => void;
   onRequestRemoveWorkerGroup?: (worker: { id: string; shortName: string; hostname: string }) => void;
   onNadCreated?: (record: NadRecord) => void;
@@ -1939,7 +1939,7 @@ export default function NetworkTopologyPanel({
   const [filterSelectOpen, setFilterSelectOpen] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [openGroupMenuId, setOpenGroupMenuId] = useState<string | null>(null);
-  const [activeCreateResource, setActiveCreateResource] = useState<NetworkCreateResource | null>(null);
+  const [activeCreateResource, setActiveCreateResource] = useState<TopologyEditorKind | null>(null);
   const [canvasContextMenu, setCanvasContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [actionNotice, setActionNotice] = useState<{
     title: string;
@@ -3061,7 +3061,7 @@ export default function NetworkTopologyPanel({
   }, []);
 
   const handleCreateSelect = useCallback(
-    (resource: NetworkCreateResource) => {
+    (resource: TopologyEditorKind) => {
       setActiveCreateResource(resource);
       onCreateResource?.(resource);
       if (resource === "node-network-configuration") {
@@ -3076,7 +3076,7 @@ export default function NetworkTopologyPanel({
     if (!activeCreateResource) return undefined;
     return (
       <NetworkTopologyCreatePanel
-        resource={activeCreateResource}
+        session={{ kind: activeCreateResource, mode: "create" }}
         onClose={closeCreateDrawer}
         nncWizard={nncWizard}
         onNadCreated={onNadCreated}
