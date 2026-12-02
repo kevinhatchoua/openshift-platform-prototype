@@ -48,6 +48,11 @@ import NetworkTopologyCreatePanel, {
   type NetworkTopologyNncWizardProps,
 } from "../NetworkTopologyCreatePanel";
 import NodeNetworkTableList from "../NodeNetworkTableList";
+import {
+  readStoredDrawerWidth,
+  storeDrawerWidth,
+  TOPO_PF_SIDEBAR_WIDTH_KEY,
+} from "./topologyDrawerResize";
 import type { TopologyEditorKind } from "../networkingCreateModals";
 import { CreateSelectionConflictModal } from "../CreateSelectionConflictModal";
 import { editorFromSelection, type TopologyEditorSession } from "../topologyEditor";
@@ -242,6 +247,9 @@ export default function NetworkTopologyView({
   const [internalCreateResource, setInternalCreateResource] = useState<TopologyEditorKind | null>(null);
   const [editSession, setEditSession] = useState<TopologyEditorSession | null>(null);
   const [selectionConflictOpen, setSelectionConflictOpen] = useState(false);
+  const [sideBarSize, setSideBarSize] = useState(() =>
+    readStoredDrawerWidth(TOPO_PF_SIDEBAR_WIDTH_KEY, "380px"),
+  );
   const activeCreateResource = activeCreateResourceProp !== undefined ? activeCreateResourceProp : internalCreateResource;
   const editor: TopologyEditorSession | null =
     editSession ?? (activeCreateResource ? { kind: activeCreateResource, mode: "create" } : null);
@@ -959,9 +967,14 @@ export default function NetworkTopologyView({
         sideBar={sideBar}
         sideBarOpen={Boolean(selectedId)}
         sideBarResizable
-        defaultSideBarSize="380px"
-        minSideBarSize="280px"
-        maxSideBarSize="480px"
+        defaultSideBarSize={sideBarSize}
+        minSideBarSize="260px"
+        maxSideBarSize="75%"
+        onSideBarResize={(width) => {
+          const px = `${Math.round(width)}px`;
+          setSideBarSize(px);
+          storeDrawerWidth(TOPO_PF_SIDEBAR_WIDTH_KEY, width);
+        }}
       >
         <VisualizationProvider controller={controller}>
           <VisualizationSurface state={{ selectedIds }} />
@@ -1015,9 +1028,18 @@ export default function NetworkTopologyView({
                   selectedId ? (
                     <DrawerPanelContent
                       isPlain
+                      isResizable
+                      id="ocs-net-topo-table-detail-panel"
                       className="ocs-net-topo-detail-drawer"
-                      widths={{ default: "width_33" }}
+                      defaultSize={sideBarSize}
+                      minSize="260px"
+                      maxSize="75%"
                       focusTrap={{ enabled: true }}
+                      onResize={(_event, width) => {
+                        const px = `${Math.round(width)}px`;
+                        setSideBarSize(px);
+                        storeDrawerWidth(TOPO_PF_SIDEBAR_WIDTH_KEY, width);
+                      }}
                     >
                       <TopologyDetailPanel
                         selection={selectedData}

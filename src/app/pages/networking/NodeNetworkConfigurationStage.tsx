@@ -15,7 +15,8 @@ import { NNC_WIZARD_STEPS } from "./NodeNetworkConfigurationWizard";
 import { NetworkResourceCreateDropdown, type TopologyEditorKind } from "./networkingCreateModals";
 import { CreateSelectionConflictModal } from "./CreateSelectionConflictModal";
 import type { TopologyEditorSession } from "./topologyEditor";
-import { nadDetailPath } from "./networkingMockData";
+import { nadDetailPath, nncpDetailPath, type UdnRecord, udnDetailPath } from "./networkingMockData";
+import { CNV1_SNAPSHOT_CREATE_NOTE, topologyResourceCreatedToast } from "./topology/topologyCreateFeedback";
 import NmStateOperatorBlockedState from "./NmStateOperatorBlockedState";
 import { NetworkingPageShell } from "./networkingShared";
 import { NetworkingTopologyTechPreviewAlert } from "./NetworkingTechPreview";
@@ -60,6 +61,7 @@ export default function NodeNetworkConfigurationStage({
     applyResourceLifecycleAction,
   } = useNetworkTopologyState();
   const [workerNodeModalOpen, setWorkerNodeModalOpen] = useState(false);
+  const [sessionOverlayNetworks, setSessionOverlayNetworks] = useState<UdnRecord[]>([]);
   const [workerRemovalTarget, setWorkerRemovalTarget] = useState<WorkerNodeRemovalTarget | null>(null);
   const [editor, setEditor] = useState<TopologyEditorSession | null>(null);
   const [editorConflictOpen, setEditorConflictOpen] = useState(false);
@@ -85,7 +87,9 @@ export default function NodeNetworkConfigurationStage({
     handleCreateConfiguration,
   } = useNodeNetworkConfigurationCreate(pushToast, dismissToast, {
     successTitle: (configName) =>
-      `Successfully created node network configuration for ${configName}. Assign worker nodes from the topology Assigned Nodes tab.`,
+      networkingRelease === "5.2"
+        ? `Successfully created node network configuration for ${configName}. ${CNV1_SNAPSHOT_CREATE_NOTE} Open Node network configuration to continue.`
+        : `Successfully created node network configuration for ${configName}. Assign worker nodes from the topology Assigned Nodes tab.`,
   });
 
   const openEditor = useCallback(
@@ -148,7 +152,16 @@ export default function NodeNetworkConfigurationStage({
 
   const workerCatalog = useMemo(() => topologyWorkerCatalogFromGroups(groups), [groups]);
 
+  const snapshotExplorer = networkingRelease === "5.2";
   const savedVerb = editor?.mode === "edit" ? "Updated" : "Created";
+
+  const appendSessionOverlay = useCallback((record: UdnRecord) => {
+    setSessionOverlayNetworks((current) => {
+      if (current.some((row) => row.name === record.name && row.kind === record.kind)) return current;
+      return [...current, record];
+    });
+  }, []);
+
   const createPanel = editor ? (
     <NetworkTopologyCreatePanel
       session={editor}
@@ -162,30 +175,52 @@ export default function NodeNetworkConfigurationStage({
         onOpen: openFormWizard,
       }}
       onNadCreated={(record) => {
-        pushToast({
-          variant: "success",
-          title: `${savedVerb} NetworkAttachmentDefinition ${record.name}.`,
-          href: nadDetailPath(record.namespace, record.name),
-        });
+        pushToast(
+          topologyResourceCreatedToast({
+            title: `${savedVerb} NetworkAttachmentDefinition ${record.name}.`,
+            href: nadDetailPath(record.namespace, record.name),
+            listPageName: "NetworkAttachmentDefinitions",
+            snapshotView: snapshotExplorer,
+          })
+        );
       }}
       onUdnCreated={(record) => {
-        pushToast({
-          variant: "success",
-          title: `${savedVerb} UserDefinedNetwork ${record.name}.`,
-        });
+        if (snapshotExplorer) appendSessionOverlay(record);
+        else addLogicalNetwork(record);
+        pushToast(
+          topologyResourceCreatedToast({
+            title: snapshotExplorer
+              ? `${savedVerb} UserDefinedNetwork ${record.name}.`
+              : `${savedVerb} UserDefinedNetwork ${record.name}. Linked on the topology graph.`,
+            href: udnDetailPath(record),
+            listPageName: "UserDefinedNetworks",
+            snapshotView: snapshotExplorer,
+          })
+        );
       }}
       onCudnCreated={(record) => {
-        pushToast({
-          variant: "success",
-          title: `${savedVerb} ClusterUserDefinedNetwork ${record.name}.`,
-        });
+        if (snapshotExplorer) appendSessionOverlay(record);
+        else addLogicalNetwork(record);
+        pushToast(
+          topologyResourceCreatedToast({
+            title: snapshotExplorer
+              ? `${savedVerb} ClusterUserDefinedNetwork ${record.name}.`
+              : `${savedVerb} ClusterUserDefinedNetwork ${record.name}. Linked on the topology graph.`,
+            href: udnDetailPath(record),
+            listPageName: "UserDefinedNetworks",
+            snapshotView: snapshotExplorer,
+          })
+        );
       }}
       onNncpCreated={(record) => {
-        pushToast({
-          variant: "success",
-          title: `${savedVerb} NodeNetworkConfigurationPolicy ${record.name}.`,
-          href: "/networking/nodenetworkconfigurationpolicy",
-        });
+        pushToast(
+          topologyResourceCreatedToast({
+            title: `${savedVerb} NodeNetworkConfigurationPolicy ${record.name}.`,
+            href: nncpDetailPath(record.name),
+            listPageName: "NodeNetworkConfigurationPolicy",
+            snapshotView: snapshotExplorer,
+          })
+        );
       }}
     />
   ) : null;
@@ -216,24 +251,18 @@ export default function NodeNetworkConfigurationStage({
           className="ocs-net-topo-page"
           createButton={
             <NetworkResourceCreateDropdown
+              scope="network-config-phase1"
               onSelect={(kind: TopologyEditorKind) => {
                 guardEditor(() => openEditor({ kind, mode: "create" }));
               }}
             />
           }
-          extraHeader={
-            <>
-              <Content component="p" className="ocs-net-topo-page-desc">
-                Logical networks from the cnv-1 OVN snapshot. Open a node for the physical view. NMState is required
-                only for that node view.
-              </Content>
-              <NetworkingTopologyTechPreviewAlert />
-            </>
-          }
+          extraHeader={<NetworkingTopologyTechPreviewAlert snapshotExplorer />}
         >
           <TopologyExplorer
             guard={guardEditor}
             onEditNetwork={(session) => openEditor(session)}
+            sessionOverlayNetworks={sessionOverlayNetworks}
           />
         </NetworkingPageShell>
         {createPanel}

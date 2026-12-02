@@ -54,6 +54,7 @@ import NamespaceBar from "./NamespaceBar";
 import { ConsoleProjectProvider } from "../contexts/ConsoleProjectContext";
 import { usePermissions } from "../contexts/PermissionsContext";
 import { useChat } from "../contexts/ChatContext";
+import { usePrototypeDemo } from "../contexts/PrototypeDemoContext";
 import { useLightspeedMastheadPreferences } from "../contexts/LightspeedMastheadPreferences";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { useToast } from "../contexts/ToastContext";
@@ -95,8 +96,17 @@ function MastheadIconButton({ label, icon }: { label: string; icon: React.ReactN
 }
 
 function MastheadLightspeedChatButton() {
-  const { isOpen, setIsOpen } = useChat();
-  const label = isOpen ? "Minimize OpenShift Lightspeed" : "Open OpenShift Lightspeed chat";
+  const { isOpen, setIsOpen, clearMessages, messages } = useChat();
+  const { olsRelease } = usePrototypeDemo();
+  const freshChat = olsRelease === "5.2";
+  const alreadyFresh = freshChat && isOpen && messages.length === 0;
+  const label = !freshChat
+    ? isOpen
+      ? "Minimize OpenShift Lightspeed"
+      : "Open OpenShift Lightspeed chat"
+    : alreadyFresh
+      ? "Minimize OpenShift Lightspeed"
+      : "Start a new OpenShift Lightspeed chat";
 
   return (
     <Tooltip content={label}>
@@ -107,7 +117,18 @@ function MastheadLightspeedChatButton() {
         aria-pressed={isOpen}
         aria-label={label}
         icon={<OpenShiftLightspeedIcon size={24} />}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          if (!freshChat) {
+            setIsOpen(!isOpen);
+            return;
+          }
+          if (alreadyFresh) {
+            setIsOpen(false);
+            return;
+          }
+          clearMessages();
+          setIsOpen(true);
+        }}
       />
     </Tooltip>
   );

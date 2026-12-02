@@ -19,7 +19,7 @@ export function CreateSelectionConflictModal({
       onClose={onKeepEditing}
       aria-labelledby="create-selection-conflict-title"
     >
-      <ModalHeader title="Close the create form?" labelId="create-selection-conflict-title" />
+      <ModalHeader title="Close the form?" labelId="create-selection-conflict-title" />
       <ModalBody>
         <Content component="p">
           A create or edit form is open. Selecting another resource does not change that form.

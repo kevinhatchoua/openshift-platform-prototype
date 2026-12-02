@@ -3,7 +3,7 @@ import { usePrototypeDemo, type NetworkingRelease } from "../../contexts/Prototy
 
 const RELEASES: NetworkingRelease[] = ["5.1", "5.2"];
 
-/** Single prototype Version control for networking 5.1/5.2. Masthead Lightspeed is the same on both. */
+/** Single prototype Version control. Networking and the Lightspeed masthead both follow 5.1 or 5.2. */
 export default function NetworkingVersionToggle() {
   const { networkingRelease, setNetworkingRelease } = usePrototypeDemo();
 

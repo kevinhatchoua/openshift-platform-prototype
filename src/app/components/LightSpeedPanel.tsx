@@ -9,11 +9,16 @@ import ExpandIcon from "@patternfly/react-icons/dist/esm/icons/expand-icon";
 import ExternalLinkAltIcon from "@patternfly/react-icons/dist/esm/icons/external-link-alt-icon";
 import MinusIcon from "@patternfly/react-icons/dist/esm/icons/minus-icon";
 import PaperPlaneIcon from "@patternfly/react-icons/dist/esm/icons/paper-plane-icon";
+import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import PlusIcon from "@patternfly/react-icons/dist/esm/icons/plus-icon";
 import SquareIcon from "@patternfly/react-icons/dist/esm/icons/outlined-square-icon";
 import {
+  Badge,
   Button,
   Label,
+  Tab,
+  TabTitleText,
+  Tabs,
 } from "@patternfly/react-core";
 import { useChat } from "../contexts/ChatContext";
 import { useNavigate, useLocation } from "react-router";
@@ -45,6 +50,7 @@ import {
   OLS_WELCOME_CAUTION,
 } from "./lightspeed/LightspeedLegalCopy";
 import { OpenShiftLightspeedIcon } from "./lightspeed/OpenShiftLightspeedIcon";
+import LightspeedHistoryList from "./lightspeed/LightspeedHistoryList";
 import LightspeedModeMenu from "./lightspeed/LightspeedModeMenu";
 import { LIGHTSPEED_CHAT_MODES } from "./lightspeed/lightspeedModes";
 
@@ -59,7 +65,11 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
   const {
     messages,
     addMessage,
-    clearMessages,
+    conversations,
+    activeConversationId,
+    startNewChat,
+    openConversation,
+    deleteConversation,
     context: chatContext,
     setContext,
     chatMode,
@@ -72,6 +82,7 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const sentPromptTickets = useRef(new Set<number>());
+  const replyEpoch = useRef(0);
   const addMessageRef = useRef(addMessage);
   const clearPendingPromptRef = useRef(clearPendingPrompt);
   addMessageRef.current = addMessage;
@@ -82,7 +93,30 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
   const [isExpanded, setIsExpanded] = useState(false);
   const [sourceIndex, setSourceIndex] = useState(0);
   const [showWelcomeAlert, setShowWelcomeAlert] = useState(true);
+  const [panelTab, setPanelTab] = useState<"chat" | "history">("chat");
   const activeMode = LIGHTSPEED_CHAT_MODES[chatMode];
+
+  const cancelInFlightReply = () => {
+    replyEpoch.current += 1;
+    setIsTyping(false);
+  };
+
+  const handleNewChat = () => {
+    cancelInFlightReply();
+    startNewChat();
+    setPanelTab("chat");
+  };
+
+  const handleOpenConversation = (id: string) => {
+    if (id !== activeConversationId) cancelInFlightReply();
+    openConversation(id);
+    setPanelTab("chat");
+  };
+
+  const handleDeleteConversation = (id: string) => {
+    if (id === activeConversationId) cancelInFlightReply();
+    deleteConversation(id);
+  };
 
   const handleMinimize = () => {
     setShowWelcomeAlert(false);
@@ -113,10 +147,14 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
   }, [isOpen, chatContext, setContext]);
 
   useEffect(() => {
-    if (isOpen && inputRef.current) {
+    if (isOpen && panelTab === "chat" && inputRef.current) {
       window.setTimeout(() => inputRef.current?.focus(), 300);
     }
-  }, [isOpen]);
+  }, [isOpen, panelTab, activeConversationId]);
+
+  useEffect(() => {
+    if (pendingPrompt || chatContext) setPanelTab("chat");
+  }, [pendingPrompt, chatContext]);
 
   const hasConversation = messages.length > 0;
 
@@ -187,8 +225,9 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
     const delay = getTypingDelay(report.content);
     let cancelled = false;
     const payload = report;
+    const epoch = replyEpoch.current;
     const timer = window.setTimeout(() => {
-      if (cancelled) return;
+      if (cancelled || replyEpoch.current !== epoch) return;
       addMessage({
         type: "ai",
         content: payload.content,
@@ -229,7 +268,9 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
     setIsTyping(true);
     const response = getAIResponse(trimmed, location.pathname);
     const delay = getTypingDelay(response.content);
+    const epoch = replyEpoch.current;
     window.setTimeout(() => {
+      if (replyEpoch.current !== epoch) return;
       addMessage({
         type: "ai",
         content: response.content,
@@ -261,7 +302,9 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
       setIsTyping(true);
       const response = getAIResponse(text, location.pathname);
       const delay = getTypingDelay(response.content);
+      const epoch = replyEpoch.current;
       window.setTimeout(() => {
+        if (replyEpoch.current !== epoch) return;
         addMessageRef.current({
           type: "ai",
           content: response.content,
@@ -314,7 +357,9 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
     setIsTyping(true);
     const response = getAIResponse(suggestion, location.pathname);
     const delay = getTypingDelay(response.content);
+    const epoch = replyEpoch.current;
     window.setTimeout(() => {
+      if (replyEpoch.current !== epoch) return;
       addMessage({
         type: "ai",
         content: response.content,
@@ -343,7 +388,14 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
             <span>Red Hat OpenShift Lightspeed</span>
           </div>
           <div className="ols-panel__header-actions">
-            <Button variant="plain" aria-label="Clear conversation" icon={<Trash2 />} onClick={() => clearMessages()} />
+            <Button variant="plain" aria-label="New chat" icon={<PlusCircleIcon />} onClick={handleNewChat} />
+            <Button
+              variant="plain"
+              aria-label="Delete conversation"
+              icon={<Trash2 />}
+              onClick={() => handleDeleteConversation(activeConversationId)}
+              isDisabled={messages.length === 0}
+            />
             <Button
               variant="plain"
               aria-label="Copy last response"
@@ -363,6 +415,38 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
           </div>
         </header>
 
+        <Tabs
+          className="ols-panel__tabs"
+          activeKey={panelTab}
+          onSelect={(_event, key) => setPanelTab(key === "history" ? "history" : "chat")}
+          aria-label="OpenShift Lightspeed"
+        >
+          <Tab eventKey="chat" title={<TabTitleText>Chat</TabTitleText>} />
+          <Tab
+            eventKey="history"
+            title={
+              <TabTitleText>
+                History
+                {conversations.length > 0 ? (
+                  <Badge isRead className="ols-panel__tab-count">
+                    {conversations.length}
+                  </Badge>
+                ) : null}
+              </TabTitleText>
+            }
+          />
+        </Tabs>
+
+        {panelTab === "history" ? (
+          <div className="ols-panel__body">
+            <LightspeedHistoryList
+              conversations={conversations}
+              activeId={activeConversationId}
+              onOpen={handleOpenConversation}
+              onDelete={handleDeleteConversation}
+            />
+          </div>
+        ) : (
         <div ref={messagesScrollRef} className="ols-panel__body" role="log" aria-live="polite">
           {!hasConversation ? (
             <>
@@ -472,7 +556,10 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
             </div>
           ) : null}
         </div>
+        )}
 
+        {panelTab === "chat" ? (
+        <>
         <div className="ols-composer">
           <textarea
             ref={inputRef}
@@ -501,7 +588,10 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
                 aria-label="Stop generating"
                 className="ols-composer__send ols-composer__send--stop"
                 icon={<SquareIcon />}
-                onClick={() => setIsTyping(false)}
+                onClick={() => {
+                  replyEpoch.current += 1;
+                  setIsTyping(false);
+                }}
               />
             ) : (
               <Button
@@ -516,6 +606,8 @@ export default function LightSpeedPanel({ isOpen, onClose, dockTop = null }: Lig
           </div>
         </div>
         <LightspeedComposerFooter />
+        </>
+        ) : null}
       </div>
     </div>
   );

@@ -61,25 +61,38 @@ export type TopologyEditorKind =
   | "network-policy"
   | "multi-network-policy";
 
-const CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = [
+const PHASE1_NETWORK_CONFIG_ITEMS: { id: TopologyEditorKind; label: string }[] = [
   { id: "node-network-configuration", label: "Node network configuration" },
   { id: "network-attachment-definition", label: "NetworkAttachmentDefinition" },
   { id: "user-defined-network", label: "UserDefinedNetwork" },
   { id: "cluster-user-defined-network", label: "ClusterUserDefinedNetwork" },
   { id: "node-network-configuration-policy", label: "NodeNetworkConfigurationPolicy" },
+];
+
+const CONSOLE_SHELL_CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = [
   { id: "service", label: "Service" },
   { id: "route", label: "Route" },
   { id: "network-policy", label: "NetworkPolicy" },
   { id: "multi-network-policy", label: "MultiNetworkPolicy" },
 ];
 
+const CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = [
+  ...PHASE1_NETWORK_CONFIG_ITEMS,
+  ...CONSOLE_SHELL_CREATE_ITEMS,
+];
+
+export type NetworkCreateMenuScope = "network-config-phase1" | "full";
+
 export function NetworkResourceCreateDropdown({
   onSelect,
   isDisabled = false,
+  scope = "full",
 }: {
   onSelect: (resource: TopologyEditorKind) => void;
   isDisabled?: boolean;
+  scope?: NetworkCreateMenuScope;
 }) {
+  const items = scope === "network-config-phase1" ? PHASE1_NETWORK_CONFIG_ITEMS : CREATE_ITEMS;
   const [open, setOpen] = useState(false);
 
   return (
@@ -99,7 +112,7 @@ export function NetworkResourceCreateDropdown({
       popperProps={{ position: "right" }}
     >
       <DropdownList>
-        {CREATE_ITEMS.map((item) => (
+        {items.map((item) => (
           <DropdownItem
             key={item.id}
             itemId={item.id}

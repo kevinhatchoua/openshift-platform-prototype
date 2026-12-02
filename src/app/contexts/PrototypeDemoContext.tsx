@@ -29,7 +29,7 @@ export type { NetworkingNmstateScenario };
 /** Networking prototype comparison. 5.2 is the current design; 5.1 hides those additions. */
 export type NetworkingRelease = "5.1" | "5.2";
 
-/** Version toggle still stores this with networking. OLS masthead: 5.1 = mode menu (no suggestions); 5.2 = prompt suggestions (mode in panel). */
+/** Version toggle still stores this with networking. OLS masthead: 5.1 = mode menu; 5.2 = Search / Ask AI palette. */
 export type OlsRelease = "5.1" | "5.2";
 
 const LS_KEY = "ocs-demo-switcher";

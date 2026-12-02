@@ -1,29 +1,33 @@
-import { createContext, useCallback, useContext, useState, ReactNode } from 'react';
-import type { LightspeedChatMode } from '../components/lightspeed/lightspeedModes';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
+import type { LightspeedChatMode } from "../components/lightspeed/lightspeedModes";
+import {
+  cloneChatMessage,
+  createConversationId,
+  loadChatHistory,
+  messagesForActive,
+  modeForActive,
+  persistChatHistory,
+  syncActiveConversation,
+  type ChatConversation,
+  type ChatMessage,
+} from "../components/lightspeed/lightspeedHistory";
+
+export type { ChatConversation, ChatMessage };
 
 export type LightspeedPendingPrompt = { ticket: number; text: string };
 
 let lightspeedPromptTicket = 0;
 
-export interface ChatMessage {
-  id: string;
-  type: 'user' | 'ai';
-  content: string;
-  timestamp: Date;
-  suggestions?: string[];
-  tools?: string[];
-  sources?: Array<{ title: string; href: string }>;
-  actions?: Array<{
-    label: string;
-    onClick: () => void;
-  }>;
-}
-
 interface ChatContextType {
   messages: ChatMessage[];
-  addMessage: (message: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
-  replaceMessage: (id: string, message: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
+  addMessage: (message: Omit<ChatMessage, "id" | "timestamp">) => void;
+  replaceMessage: (id: string, message: Omit<ChatMessage, "id" | "timestamp">) => void;
   clearMessages: () => void;
+  conversations: ChatConversation[];
+  activeConversationId: string;
+  startNewChat: () => void;
+  openConversation: (id: string) => void;
+  deleteConversation: (id: string) => void;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   context: string;
@@ -40,13 +44,31 @@ interface ChatContextType {
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [snapshot] = useState(loadChatHistory);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => messagesForActive(snapshot));
+  const [conversations, setConversations] = useState<ChatConversation[]>(snapshot.conversations);
+  const [activeId, setActiveId] = useState(snapshot.activeId);
   const [isOpen, setIsOpen] = useState(false);
-  const [context, setContext] = useState('');
-  const [messageCounter, setMessageCounter] = useState(1);
-  const [currentPage, setCurrentPage] = useState('/');
-  const [chatMode, setChatMode] = useState<LightspeedChatMode>('ask');
+  const [context, setContext] = useState("");
+  const [currentPage, setCurrentPage] = useState("/");
+  const [chatMode, setChatMode] = useState<LightspeedChatMode>(() => modeForActive(snapshot));
   const [pendingPrompt, setPendingPrompt] = useState<LightspeedPendingPrompt | null>(null);
+  const messageCounterRef = useRef(0);
+  const activeIdRef = useRef(activeId);
+  const conversationsRef = useRef(conversations);
+  activeIdRef.current = activeId;
+  conversationsRef.current = conversations;
+  if (messageCounterRef.current === 0) {
+    messageCounterRef.current = messages.length + 1;
+  }
+
+  useEffect(() => {
+    setConversations((previous) => syncActiveConversation(previous, activeId, messages, chatMode));
+  }, [activeId, messages, chatMode]);
+
+  useEffect(() => {
+    persistChatHistory({ conversations, activeId });
+  }, [conversations, activeId]);
 
   const submitLightspeedPrompt = useCallback((text: string) => {
     const trimmed = text.trim();
@@ -60,29 +82,49 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setPendingPrompt(null);
   }, []);
 
-  const addMessage = (message: Omit<ChatMessage, 'id' | 'timestamp'>) => {
+  const addMessage = (message: Omit<ChatMessage, "id" | "timestamp">) => {
+    const next = messageCounterRef.current;
+    messageCounterRef.current += 1;
     const newMessage: ChatMessage = {
       ...message,
-      id: `msg-${messageCounter}-${Date.now()}`,
+      id: `msg-${next}-${Date.now()}`,
       timestamp: new Date(),
     };
     setMessages((prev) => [...prev, newMessage]);
-    setMessageCounter((prev) => prev + 1);
   };
 
-  const replaceMessage = (id: string, message: Omit<ChatMessage, 'id' | 'timestamp'>) => {
-    const newMessage: ChatMessage = {
-      ...message,
-      id: id,
-      timestamp: new Date(),
-    };
-    setMessages((prev) => prev.map(msg => msg.id === id ? newMessage : msg));
+  const replaceMessage = (id: string, message: Omit<ChatMessage, "id" | "timestamp">) => {
+    setMessages((prev) =>
+      prev.map((existing) =>
+        existing.id === id
+          ? { ...message, id, timestamp: new Date() }
+          : existing,
+      ),
+    );
   };
 
-  const clearMessages = () => {
+  const beginNewConversation = useCallback(() => {
     setMessages([]);
-    setMessageCounter(1);
-  };
+    messageCounterRef.current = 1;
+    setActiveId(createConversationId());
+  }, []);
+
+  const openConversation = useCallback((id: string) => {
+    const found = conversationsRef.current.find((conversation) => conversation.id === id);
+    if (!found) return;
+    setMessages(found.messages.map(cloneChatMessage));
+    setChatMode(found.mode);
+    messageCounterRef.current = found.messages.length + 1;
+    setActiveId(id);
+  }, []);
+
+  const deleteConversation = useCallback((id: string) => {
+    setConversations((previous) => previous.filter((conversation) => conversation.id !== id));
+    if (activeIdRef.current !== id) return;
+    setMessages([]);
+    messageCounterRef.current = 1;
+    setActiveId(createConversationId());
+  }, []);
 
   return (
     <ChatContext.Provider
@@ -90,7 +132,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         messages,
         addMessage,
         replaceMessage,
-        clearMessages,
+        clearMessages: beginNewConversation,
+        conversations,
+        activeConversationId: activeId,
+        startNewChat: beginNewConversation,
+        openConversation,
+        deleteConversation,
         isOpen,
         setIsOpen,
         context,
@@ -112,29 +159,32 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 export function useChat() {
   const context = useContext(ChatContext);
   if (context === undefined) {
-    // During hot module reload in development, return a safe fallback
     if (import.meta.env.DEV) {
-      console.warn('useChat called outside ChatProvider - using fallback context');
-      // Return a safe fallback that won't break the app
+      console.warn("useChat called outside ChatProvider - using fallback context");
       return {
         messages: [],
         addMessage: () => {},
         replaceMessage: () => {},
         clearMessages: () => {},
+        conversations: [],
+        activeConversationId: "",
+        startNewChat: () => {},
+        openConversation: () => {},
+        deleteConversation: () => {},
         isOpen: false,
         setIsOpen: () => {},
-        context: '',
+        context: "",
         setContext: () => {},
-        currentPage: '/',
+        currentPage: "/",
         setCurrentPage: () => {},
-        chatMode: 'ask',
+        chatMode: "ask",
         setChatMode: () => {},
         pendingPrompt: null,
         submitLightspeedPrompt: () => {},
         clearPendingPrompt: () => {},
       } as ChatContextType;
     }
-    throw new Error('useChat must be used within a ChatProvider');
+    throw new Error("useChat must be used within a ChatProvider");
   }
   return context;
 }

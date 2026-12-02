@@ -1,4 +1,5 @@
 import { clearClusterUpdateStarted } from "../constants/clusterVersionDemo";
+import { OLS_CHAT_HISTORY_KEY } from "../components/lightspeed/lightspeedHistory";
 import { writePreflightPhase } from "./clusterUpdateWorkflow";
 
 /** Same key as ClusterUpdateDemoContext. Kept here to avoid a circular import. */
@@ -26,6 +27,7 @@ const SESSION_STORAGE_KEYS = [
   "ocs-prototype-list-items",
   "ocs-net-topo-split-width",
   "ocs-net-topo-layout-mode",
+  OLS_CHAT_HISTORY_KEY,
 ] as const;
 
 const CLUSTER_UPDATE_ACTIVE_PREFIXES = [

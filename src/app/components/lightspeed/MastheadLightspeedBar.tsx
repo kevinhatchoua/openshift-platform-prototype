@@ -5,6 +5,7 @@ import PaperPlaneIcon from "@patternfly/react-icons/dist/esm/icons/paper-plane-i
 import WrenchIcon from "@patternfly/react-icons/dist/esm/icons/wrench-icon";
 import { useChat } from "../../contexts/ChatContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
+import MastheadLightspeedOmniBar from "./MastheadLightspeedOmniBar";
 import { OpenShiftLightspeedIcon } from "./OpenShiftLightspeedIcon";
 import { MastheadLightspeedPromptTransparency } from "./LightspeedLegalCopy";
 import {
@@ -22,8 +23,8 @@ const MODE_ICONS: Record<LightspeedChatMode, typeof CommentIcon> = {
   troubleshooting: WrenchIcon,
 };
 
-/** Centered masthead prompt. 5.1 = transparency + Chat/Troubleshooting mode menu (no suggestions). 5.2 = transparency + sample/filtered prompts (mode in panel only). */
-export default function MastheadLightspeedBar() {
+/** 5.1 masthead prompt: transparency notice and Chat or Troubleshooting. 5.2 uses the omni bar. */
+function MastheadLightspeedBar51() {
   const { olsRelease } = usePrototypeDemo();
   const mastheadModeMenu = olsRelease === "5.1";
   const mastheadSuggestions = olsRelease === "5.2";
@@ -195,4 +196,10 @@ export default function MastheadLightspeedBar() {
       />
     </form>
   );
+}
+
+export default function MastheadLightspeedBar() {
+  const { olsRelease } = usePrototypeDemo();
+  if (olsRelease === "5.2") return <MastheadLightspeedOmniBar />;
+  return <MastheadLightspeedBar51 />;
 }
