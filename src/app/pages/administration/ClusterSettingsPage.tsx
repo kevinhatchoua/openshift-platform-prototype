@@ -3,6 +3,10 @@ import {
   Alert,
   Button,
   Content,
+  Dropdown,
+  DropdownItem,
+  DropdownList,
+  MenuToggle,
   DescriptionList,
   DescriptionListDescription,
   DescriptionListGroup,
@@ -28,11 +32,12 @@ import AngleDownIcon from "@patternfly/react-icons/dist/esm/icons/angle-down-ico
 import AngleUpIcon from "@patternfly/react-icons/dist/esm/icons/angle-up-icon";
 import CheckCircleIcon from "@patternfly/react-icons/dist/esm/icons/check-circle-icon";
 import ClockIcon from "@patternfly/react-icons/dist/esm/icons/clock-icon";
+import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
 import ExternalLinkAltIcon from "@patternfly/react-icons/dist/esm/icons/external-link-alt-icon";
 import ExclamationTriangleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-triangle-icon";
 import PencilAltIcon from "@patternfly/react-icons/dist/esm/icons/pencil-alt-icon";
 import TimesCircleIcon from "@patternfly/react-icons/dist/esm/icons/times-circle-icon";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import FavoriteButton from "../../components/FavoriteButton";
 import { ClusterSettingsUpdatePanel } from "../../components/cluster-update/ClusterSettingsUpdatePanel";
@@ -42,7 +47,13 @@ import {
   CLUSTER_SLA_DAYS_REMAINING,
 } from "../../constants/clusterVersionDemo";
 import { IoDataViewFiltersWithMidActions } from "../../components/dataView/IoDataViewFiltersWithMidActions";
-import { LightspeedConsoleClusterConfig } from "../../components/lightspeed/LightspeedConsoleClusterConfig";
+import { useToast } from "../../contexts/ToastContext";
+import {
+  clusterConfigurationDetailPath,
+  deleteClusterConfigResource,
+  type ClusterConfigResource,
+  useClusterConfigResources,
+} from "./clusterConfigurationCatalog";
 import {
   OCS_PROTOTYPE_DATAVIEW_CLASS,
   OCS_PROTOTYPE_TOOLBAR_CLASS,
@@ -100,30 +111,51 @@ const CLUSTER_OPERATORS: ClusterOperator[] = [
   { name: "storage", version: "5.0.12", available: true, progressing: false, degraded: false, lastTransition: "3d ago" },
 ];
 
-interface ConfigResource {
-  name: string;
-  apiVersion: string;
-  kind: string;
-}
+function ConfigResourceActions({ resource }: { resource: ClusterConfigResource }) {
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
+  const detailPath = clusterConfigurationDetailPath(resource.kind);
 
-const CONFIG_RESOURCES: ConfigResource[] = [
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "APIServer" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Authentication" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Build" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Console" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "DNS" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "FeatureGate" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Image" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Infrastructure" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Ingress" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Network" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Node" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "OAuth" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "OperatorHub" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Project" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Proxy" },
-  { name: "cluster", apiVersion: "config.openshift.io/v1", kind: "Scheduler" },
-];
+  return (
+    <Dropdown
+      isOpen={open}
+      onOpenChange={setOpen}
+      onSelect={() => setOpen(false)}
+      popperProps={{ position: "right" }}
+      toggle={(toggleRef) => (
+        <MenuToggle
+          ref={toggleRef}
+          variant="plain"
+          aria-label={`Actions for ${resource.kind}`}
+          onClick={() => setOpen((current) => !current)}
+          isExpanded={open}
+        >
+          <EllipsisVIcon />
+        </MenuToggle>
+      )}
+    >
+      <DropdownList>
+        <DropdownItem itemId="edit" onClick={() => navigate(detailPath)}>
+          Edit
+        </DropdownItem>
+        <DropdownItem
+          itemId="delete"
+          isDanger
+          onClick={() => {
+            deleteClusterConfigResource(resource.kind);
+            pushToast({
+              variant: "info",
+              title: `Deleted ${resource.kind} from this prototype session.`,
+            });
+          }}
+        >
+          Delete
+        </DropdownItem>
+      </DropdownList>
+    </Dropdown>
+  );
+}
 
 function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -340,7 +372,7 @@ function ClusterOperatorsTab() {
 type ConfigResourceFilters = { name: string; kind: string };
 type ConfigResourceSortColumn = "name" | "kind" | "apiVersion";
 
-function rowMatchesConfigResourceFilters(row: ConfigResource, filters: ConfigResourceFilters): boolean {
+function rowMatchesConfigResourceFilters(row: ClusterConfigResource, filters: ConfigResourceFilters): boolean {
   const nameQ = (filters.name ?? "").trim().toLowerCase();
   const kindQ = (filters.kind ?? "").trim().toLowerCase();
   if (nameQ && !row.name.toLowerCase().includes(nameQ)) return false;
@@ -348,7 +380,11 @@ function rowMatchesConfigResourceFilters(row: ConfigResource, filters: ConfigRes
   return true;
 }
 
-function sortConfigResources(rows: ConfigResource[], column: ConfigResourceSortColumn, direction: SortDirection): ConfigResource[] {
+function sortConfigResources(
+  rows: ClusterConfigResource[],
+  column: ConfigResourceSortColumn,
+  direction: SortDirection,
+): ClusterConfigResource[] {
   return [...rows].sort((a, b) => {
     switch (column) {
       case "name":
@@ -364,14 +400,15 @@ function sortConfigResources(rows: ConfigResource[], column: ConfigResourceSortC
 }
 
 function ConfigurationTab() {
+  const configResources = useClusterConfigResources();
   const { filters, onSetFilters, clearAllFilters } = useDataViewFilters<ConfigResourceFilters>({
     initialFilters: { name: "", kind: "" },
   });
   const { sortColumn, sortDirection, toggleSort } = useTableSort<ConfigResourceSortColumn>("kind");
 
   const filteredRows = useMemo(
-    () => CONFIG_RESOURCES.filter((row) => rowMatchesConfigResourceFilters(row, filters)),
-    [filters]
+    () => configResources.filter((row) => rowMatchesConfigResourceFilters(row, filters)),
+    [configResources, filters],
   );
   const sortedRows = useMemo(
     () => sortConfigResources(filteredRows, sortColumn, sortDirection),
@@ -387,7 +424,6 @@ function ConfigurationTab() {
 
   return (
     <>
-      <LightspeedConsoleClusterConfig />
       <DataView ouiaId="configuration-data-view" className={OCS_PROTOTYPE_DATAVIEW_CLASS}>
         <DataViewToolbar
           ouiaId="configuration-dv-toolbar"
@@ -474,26 +510,16 @@ function ConfigurationTab() {
               paginated.map((r) => (
                 <Tr key={`${r.kind}-${r.name}`}>
                   <Td dataLabel="Name">
-                    <Content component="small">{r.name}</Content>
+                    <Link to={clusterConfigurationDetailPath(r.kind)}>{r.name}</Link>
                   </Td>
                   <Td dataLabel="Kind">
-                    <Content component="small">{r.kind}</Content>
+                    <Link to={clusterConfigurationDetailPath(r.kind)}>{r.kind}</Link>
                   </Td>
                   <Td dataLabel="API Version">
                     <Content component="small">{r.apiVersion}</Content>
                   </Td>
-                  <Td dataLabel="Actions">
-                    <Button
-                      component="a"
-                      variant="link"
-                      isInline
-                      href={`https://docs.openshift.com/container-platform/latest/rest_api/config_apis/${r.kind.toLowerCase()}-${r.apiVersion.split("/")[0]}-${r.apiVersion.split("/")[1]}.html`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      icon={<ExternalLinkAltIcon />}
-                    >
-                      API Reference
-                    </Button>
+                  <Td isActionCell dataLabel="Actions">
+                    <ConfigResourceActions resource={r} />
                   </Td>
                 </Tr>
               ))
@@ -628,7 +654,7 @@ function ClusterDetailsList() {
   );
 }
 
-function historyVersion(row: (typeof UPDATE_HISTORY_ROWS)[number]) {
+function historyVersion(row: (typeof UPDATE_HISTORY_ROWS)[number]): string {
   return row.version;
 }
 
@@ -702,10 +728,17 @@ function ClusterUpdateHistory() {
 
 export default function ClusterSettingsPage() {
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab");
+  const tabFromUrl = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState<SettingsTab>(
-    initialTab === "cluster-operators" || initialTab === "configuration" ? initialTab : "details",
+    tabFromUrl === "cluster-operators" || tabFromUrl === "configuration" ? tabFromUrl : "details",
   );
+
+  useEffect(() => {
+    if (tabFromUrl === "cluster-operators" || tabFromUrl === "configuration") {
+      setActiveTab((current) => (current === tabFromUrl ? current : tabFromUrl));
+    }
+  }, [tabFromUrl]);
+
   const [isUpdateInProgress, setIsUpdateInProgress] = useState(false);
   const [updateVersion, setUpdateVersion] = useState("5.1.10");
 

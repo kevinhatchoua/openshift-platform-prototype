@@ -58,6 +58,7 @@ import AlertsPage from "./pages/AlertsPage";
 import ActivityDetailsPage from "./pages/ActivityDetailsPage";
 import ClusterInventoryPage from "./pages/ClusterInventoryPage";
 import ClusterSettingsPage from "./pages/administration/ClusterSettingsPage";
+import ClusterConfigurationResourceDetailPage from "./pages/administration/ClusterConfigurationResourceDetailPage";
 import ClusterUpdatePlanPage from "./pages/administration/ClusterUpdatePlanPage";
 import ClusterUpdateInProgressPage from "./pages/administration/ClusterUpdateInProgressPage";
 import AgenticRunsPage from "./pages/administration/AgenticRunsPage";
@@ -262,6 +263,10 @@ export const router = createBrowserRouter([
           { path: "administration/cluster-update/failed", Component: UpdateFailedPage },
           { path: "administration/cluster-update/agent-mode", Component: AgentModePage },
           { path: "administration/cluster-settings", Component: ClusterSettingsPage },
+          {
+            path: "administration/cluster-settings/configuration/:kind",
+            Component: ClusterConfigurationResourceDetailPage,
+          },
           { path: "administration/namespaces", Component: NamespacesPage },
           { path: "administration/namespaces/create", Component: createResourceCreatePage("Namespace") },
           { path: "administration/namespaces/:name", Component: NamespaceDetailPage },
