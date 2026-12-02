@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   Alert,
+  AlertActionLink,
   Button,
   Checkbox,
   Content,
@@ -1129,6 +1130,7 @@ export default function TopologyDetailPanel({
     const bondIssue = bondHealth ? bondExplainIssue(bondHealth) : null;
     const observeContext = topologyLightspeedContext("observe", data.resource.label);
     const yamlReviewContext = topologyLightspeedContext("yaml-review", data.resource.label);
+    const deleteImpactContext = topologyLightspeedContext("delete-impact", data.resource.label, data.kind);
     const relatedPeers =
       groups
         .find((g) => g.id === data.groupId)
@@ -1158,14 +1160,6 @@ export default function TopologyDetailPanel({
                   reviewContext: yamlReviewContext,
                 })
               }
-              onAssessDeleteImpact={
-                networkingRelease === "5.2"
-                  ? () =>
-                      openTopologyLightspeed(
-                        topologyLightspeedContext("delete-impact", data.resource.label, data.kind)
-                      )
-                  : undefined
-              }
               onNotice={onNotice}
               onDeleted={onClose}
               isOpen={actionsOpen}
@@ -1194,6 +1188,13 @@ export default function TopologyDetailPanel({
                   title={healthForResourceLabel(data.resource.label) === "error" ? "Unreachable" : "Degraded"}
                   className="ocs-pf-topo-sidepanel__health"
                   issue={connectivityIssue}
+                  actionLinks={
+                    networkingRelease === "5.2" ? (
+                      <AlertActionLink onClick={() => openTopologyLightspeed(deleteImpactContext)}>
+                        Assess delete impact with AI
+                      </AlertActionLink>
+                    ) : undefined
+                  }
                 >
                   {connectivityIssue.summary}
                 </ExplainableAlert>
@@ -1468,11 +1469,6 @@ export default function TopologyDetailPanel({
                   reviewContext: networkYamlReviewContext,
                 })
               }
-              onAssessDeleteImpact={
-                networkingRelease === "5.2"
-                  ? () => openTopologyLightspeed(deleteImpactContext)
-                  : undefined
-              }
               onNotice={onNotice}
               onDeleted={onClose}
               isOpen={actionsOpen}
@@ -1507,6 +1503,13 @@ export default function TopologyDetailPanel({
                   title={healthForResourceLabel(resource.label) === "error" ? "Unreachable" : "Degraded"}
                   className="ocs-pf-topo-sidepanel__health"
                   issue={networkConnectivityIssue}
+                  actionLinks={
+                    networkingRelease === "5.2" ? (
+                      <AlertActionLink onClick={() => openTopologyLightspeed(deleteImpactContext)}>
+                        Assess delete impact with AI
+                      </AlertActionLink>
+                    ) : undefined
+                  }
                 >
                   {networkConnectivityIssue.summary}
                 </ExplainableAlert>
