@@ -22,6 +22,8 @@ import {
   filterPaletteSuggestions,
   filterRecentChats,
   isHistoryQuery,
+  readRecentSearches,
+  recordRecentSearch,
   type LightspeedBarMode,
   type PaletteResource,
   type SearchPrefixId,
@@ -35,7 +37,7 @@ type ActionRow = {
   key: string;
   title: string;
   detail: string;
-  run: "navigate" | "ask" | "chat";
+  run: "navigate" | "ask" | "chat" | "query";
   value: string;
 };
 
@@ -154,14 +156,26 @@ export default function MastheadLightspeedOmniBar() {
             }),
           )
         : [];
+    const recentSearchRows =
+      mode === "search" && !value.trim()
+        ? readRecentSearches().map(
+            (search): ActionRow => ({
+              key: search.id,
+              title: search.query,
+              detail: search.when,
+              run: "query",
+              value: search.query,
+            }),
+          )
+        : [];
     const rows =
       mode === "search"
-        ? resourceRows
+        ? [...resourceRows, ...recentSearchRows]
         : historyQuery
           ? chatRows
           : [...suggestionRows, ...chatRows];
-    return { resourceGroups, resourceRows, suggestionRows, chatRows, rows };
-  }, [historyQuery, mode, suggestionsReady, value]);
+    return { resourceGroups, resourceRows, suggestionRows, chatRows, recentSearchRows, rows };
+  }, [historyQuery, mode, paletteOpen, suggestionsReady, value]);
 
   const safeIndex = activeIndex >= 0 && activeIndex < model.rows.length ? activeIndex : -1;
   const suggestionsLoading = mode === "ask" && paletteOpen && !historyQuery && !suggestionsReady;
@@ -188,6 +202,16 @@ export default function MastheadLightspeedOmniBar() {
   };
 
   const runRow = (row: ActionRow) => {
+    if (row.run === "query") {
+      setValue(row.value);
+      setDismissed(false);
+      setActiveIndex(-1);
+      inputRef.current?.focus();
+      return;
+    }
+    if (mode === "search" && value.trim()) {
+      recordRecentSearch(value.trim());
+    }
     if (row.run === "navigate") {
       navigate(row.value);
     } else if (row.run === "chat") {
@@ -389,6 +413,14 @@ export default function MastheadLightspeedOmniBar() {
                         </button>
                       ))}
                     </div>
+                    <h3 className="ocs-masthead-lightspeed__palette-heading ocs-masthead-lightspeed__palette-heading--section">
+                      Recent searches
+                    </h3>
+                    {model.recentSearchRows.length === 0 ? (
+                      <p className="ocs-masthead-lightspeed__palette-note">No recent searches yet.</p>
+                    ) : (
+                      model.recentSearchRows.map((row) => renderRow(row))
+                    )}
                   </div>
                 </>
               ) : (

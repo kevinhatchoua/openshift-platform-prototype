@@ -19,6 +19,17 @@ export type PaletteSuggestion = { id: string; text: string; source: string };
 
 export type PaletteChat = { id: string; title: string; prompt: string; when: string };
 
+export type PaletteRecentSearch = { id: string; query: string; when: string };
+
+const RECENT_SEARCH_STORAGE = "ocs-lightspeed-recent-searches";
+
+export const DEFAULT_RECENT_SEARCHES: PaletteRecentSearch[] = [
+  { id: "nginx-pods", query: "pod:nginx", when: "Today" },
+  { id: "firing-alerts", query: "alert:", when: "Yesterday" },
+  { id: "demo-project", query: "project:demo-workloads", when: "Mar 2" },
+  { id: "worker-nodes", query: "node:worker", when: "Feb 28" },
+];
+
 export const SEARCH_PREFIXES: { id: SearchPrefixId; key: string; hint: string }[] = [
   { id: "pod", key: "pod:", hint: "Search pods" },
   { id: "project", key: "project:", hint: "Search projects" },
@@ -201,4 +212,32 @@ export function filterRecentChats(query: string): PaletteChat[] {
   return RECENT_CHATS.filter(
     (chat) => includes(chat.title, needle) || includes(chat.prompt, needle),
   );
+}
+
+export function readRecentSearches(): PaletteRecentSearch[] {
+  try {
+    const raw = sessionStorage.getItem(RECENT_SEARCH_STORAGE);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PaletteRecentSearch[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_RECENT_SEARCHES;
+}
+
+export function recordRecentSearch(query: string): void {
+  const trimmed = query.trim();
+  if (!trimmed) return;
+  const deduped = readRecentSearches().filter((item) => item.query.toLowerCase() !== trimmed.toLowerCase());
+  const next: PaletteRecentSearch[] = [
+    { id: `search-${Date.now()}`, query: trimmed, when: "Just now" },
+    ...deduped,
+  ].slice(0, 6);
+  try {
+    sessionStorage.setItem(RECENT_SEARCH_STORAGE, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
 }
