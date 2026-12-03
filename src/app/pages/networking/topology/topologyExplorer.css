@@ -90,13 +90,6 @@
   font-weight: 500;
 }
 
-.ocs-topo-explorer__filter-order-hint {
-  margin: 0 0 0.5rem;
-  font-size: var(--pf-t--global--font--size--body--sm);
-  color: var(--pf-t--global--text--color--subtle);
-  line-height: 1.45;
-}
-
 .ocs-topo-explorer__stage {
   flex: 1 1 auto;
   min-height: 28rem;

@@ -1104,10 +1104,6 @@ export default function TopologyExplorer({
       <div className="ocs-topo-explorer__main">
         <div className="ocs-topo-explorer__toolbar">
           <h2 className="ocs-topo-explorer__heading">{heading}</h2>
-          <p className="ocs-topo-explorer__filter-order-hint">
-            Search is first for quick entry; network, node, and configuration kind then narrow scope. All active choices
-            combine (AND). Tree selection focuses a column; use the network menu to limit which columns appear.
-          </p>
           <Toolbar className="ocs-topo-explorer__toolbar-bar">
             <ToolbarContent className="ocs-topo-explorer__toolbar-row">
               <ToolbarItem className="ocs-topo-explorer__toolbar-search">
