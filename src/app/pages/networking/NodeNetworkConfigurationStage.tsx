@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Content } from "@patternfly/react-core";
+import { Content, Flex } from "@patternfly/react-core";
 import { useToast } from "../../contexts/ToastContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import NetworkTopologyPanel from "./NetworkTopologyPanel";
@@ -12,7 +12,11 @@ import {
 } from "./RemoveWorkerNodeGroupModal";
 import { topologyWorkerCatalogFromGroups } from "./networkTopologyData";
 import { NNC_WIZARD_STEPS } from "./NodeNetworkConfigurationWizard";
-import { NetworkResourceCreateDropdown, type TopologyEditorKind } from "./networkingCreateModals";
+import {
+  NetworkConnectivityCreateDropdown,
+  NetworkResourceCreateDropdown,
+  type TopologyEditorKind,
+} from "./networkingCreateModals";
 import { CreateSelectionConflictModal } from "./CreateSelectionConflictModal";
 import type { TopologyEditorSession } from "./topologyEditor";
 import { nadDetailPath, nncpDetailPath, type UdnRecord, udnDetailPath } from "./networkingMockData";
@@ -255,12 +259,20 @@ export default function NodeNetworkConfigurationStage({
           path="/networking/topology"
           className="ocs-net-topo-page"
           createButton={
-            <NetworkResourceCreateDropdown
-              scope="network-config-phase1"
-              onSelect={(kind: TopologyEditorKind) => {
-                guardEditor(() => openEditor({ kind, mode: "create" }));
-              }}
-            />
+            <Flex gap={{ default: "gapSm" }}>
+              <NetworkResourceCreateDropdown
+                scope="network-config-phase1"
+                toggleLabel="Create network"
+                onSelect={(kind: TopologyEditorKind) => {
+                  guardEditor(() => openEditor({ kind, mode: "create" }));
+                }}
+              />
+              <NetworkConnectivityCreateDropdown
+                onSelect={(kind: TopologyEditorKind) => {
+                  guardEditor(() => openEditor({ kind, mode: "create" }));
+                }}
+              />
+            </Flex>
           }
           extraHeader={<NetworkingTopologyTechPreviewAlert snapshotExplorer />}
         >

@@ -357,12 +357,21 @@ export function createUdn(input: CreateUdnInput): UdnRecord {
     namespace: input.namespace.trim(),
     topology: input.topology ?? "Layer3",
     mtu: "1500",
-    condition: "NetworkCreated=True",
+    condition: "NetworkCreated=False",
     description: input.subnetCidr ? `Subnet: ${input.subnetCidr}` : "No description",
   };
   udnRecords = [...udnRecords, record];
   notifyResourceListeners();
   return record;
+}
+
+export function markSessionUdnOvnDiscovered(name: string, kind: UdnRecord["kind"]): UdnRecord | null {
+  const index = udnRecords.findIndex((row) => row.name === name && row.kind === kind);
+  if (index < 0) return null;
+  const updated: UdnRecord = { ...udnRecords[index], condition: "NetworkCreated=True" };
+  udnRecords = [...udnRecords.slice(0, index), updated, ...udnRecords.slice(index + 1)];
+  notifyResourceListeners();
+  return updated;
 }
 
 export interface CreateCudnInput {

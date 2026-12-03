@@ -3253,7 +3253,9 @@ export default function NetworkTopologyPanel({
                 </SelectList>
               </Select>
 
-              {isCreateEnabled ? <NetworkResourceCreateDropdown onSelect={handleCreateSelect} /> : null}
+              {isCreateEnabled ? (
+                <NetworkResourceCreateDropdown scope="full" onSelect={handleCreateSelect} />
+              ) : null}
 
               {onOpenWorkerNodeModal ? (
                 <Button

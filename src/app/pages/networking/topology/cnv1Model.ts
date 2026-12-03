@@ -50,7 +50,7 @@ export type Cnv1Network = {
   ovnFragment?: string;
 };
 
-export type Cnv1TierId = "external" | "gateway" | "transit" | "cluster" | "workload";
+export type Cnv1TierId = "external" | "gateway" | "transit" | "cluster" | "workload" | "connectivity";
 
 export type Cnv1Card = {
   id: string;
@@ -67,6 +67,8 @@ export type Cnv1Card = {
   nodeName?: string;
   /** Addresses a user can search for. From the OVN recon gateway example. */
   addresses?: string[];
+  /** Namespace for Kubernetes connectivity objects (Service, Route, policies). */
+  namespace?: string;
 };
 
 export const CNV1_TIERS: { id: Cnv1TierId; label: string }[] = [
@@ -75,6 +77,7 @@ export const CNV1_TIERS: { id: Cnv1TierId; label: string }[] = [
   { id: "transit", label: "Join and transit" },
   { id: "cluster", label: "Cluster routing" },
   { id: "workload", label: "Workload switches" },
+  { id: "connectivity", label: "Kubernetes resources" },
 ];
 
 export const CNV1_NETWORKS: Cnv1Network[] = [

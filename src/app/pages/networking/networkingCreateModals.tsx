@@ -61,7 +61,7 @@ export type TopologyEditorKind =
   | "network-policy"
   | "multi-network-policy";
 
-const PHASE1_NETWORK_CONFIG_ITEMS: { id: TopologyEditorKind; label: string }[] = [
+export const PHASE1_NETWORK_CONFIG_ITEMS: { id: TopologyEditorKind; label: string }[] = [
   { id: "node-network-configuration", label: "Node network configuration" },
   { id: "network-attachment-definition", label: "NetworkAttachmentDefinition" },
   { id: "user-defined-network", label: "UserDefinedNetwork" },
@@ -69,7 +69,7 @@ const PHASE1_NETWORK_CONFIG_ITEMS: { id: TopologyEditorKind; label: string }[] =
   { id: "node-network-configuration-policy", label: "NodeNetworkConfigurationPolicy" },
 ];
 
-const CONSOLE_SHELL_CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = [
+export const CONNECTIVITY_CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = [
   { id: "service", label: "Service" },
   { id: "route", label: "Route" },
   { id: "network-policy", label: "NetworkPolicy" },
@@ -78,7 +78,7 @@ const CONSOLE_SHELL_CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = 
 
 const CREATE_ITEMS: { id: TopologyEditorKind; label: string }[] = [
   ...PHASE1_NETWORK_CONFIG_ITEMS,
-  ...CONSOLE_SHELL_CREATE_ITEMS,
+  ...CONNECTIVITY_CREATE_ITEMS,
 ];
 
 export type NetworkCreateMenuScope = "network-config-phase1" | "full";
@@ -86,11 +86,13 @@ export type NetworkCreateMenuScope = "network-config-phase1" | "full";
 export function NetworkResourceCreateDropdown({
   onSelect,
   isDisabled = false,
-  scope = "full",
+  scope = "network-config-phase1",
+  toggleLabel = "Create",
 }: {
   onSelect: (resource: TopologyEditorKind) => void;
   isDisabled?: boolean;
   scope?: NetworkCreateMenuScope;
+  toggleLabel?: string;
 }) {
   const items = scope === "network-config-phase1" ? PHASE1_NETWORK_CONFIG_ITEMS : CREATE_ITEMS;
   const [open, setOpen] = useState(false);
@@ -106,13 +108,57 @@ export function NetworkResourceCreateDropdown({
           variant="primary"
           isDisabled={isDisabled}
         >
-          Create
+          {toggleLabel}
         </MenuToggle>
       )}
       popperProps={{ position: "right" }}
     >
       <DropdownList>
         {items.map((item) => (
+          <DropdownItem
+            key={item.id}
+            itemId={item.id}
+            onClick={() => {
+              setOpen(false);
+              onSelect(item.id);
+            }}
+          >
+            {item.label}
+          </DropdownItem>
+        ))}
+      </DropdownList>
+    </Dropdown>
+  );
+}
+
+/** Workload connectivity objects; separate from network configuration Create on the 5.2 ladder. */
+export function NetworkConnectivityCreateDropdown({
+  onSelect,
+  isDisabled = false,
+}: {
+  onSelect: (resource: TopologyEditorKind) => void;
+  isDisabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Dropdown
+      isOpen={open}
+      onOpenChange={(isOpen) => setOpen(isOpen)}
+      toggle={(toggleRef) => (
+        <MenuToggle
+          ref={toggleRef}
+          onClick={() => setOpen((o) => !o)}
+          variant="secondary"
+          isDisabled={isDisabled}
+        >
+          Connectivity resource
+        </MenuToggle>
+      )}
+      popperProps={{ position: "right" }}
+    >
+      <DropdownList>
+        {CONNECTIVITY_CREATE_ITEMS.map((item) => (
           <DropdownItem
             key={item.id}
             itemId={item.id}

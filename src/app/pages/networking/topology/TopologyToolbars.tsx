@@ -363,6 +363,7 @@ export function TopologyUnifiedToolbar({
         <Tooltip content="Create a networking resource">
           <span>
             <NetworkResourceCreateDropdown
+              scope="full"
               isDisabled={!isCreateEnabled}
               onSelect={onCreateSelect}
             />

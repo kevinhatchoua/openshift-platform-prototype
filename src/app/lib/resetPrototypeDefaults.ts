@@ -27,6 +27,8 @@ const SESSION_STORAGE_KEYS = [
   "ocs-prototype-list-items",
   "ocs-net-topo-split-width",
   "ocs-net-topo-layout-mode",
+  "ocs-topo-explorer-layout",
+  "ocs-topo-explorer-drawer-width",
   OLS_CHAT_HISTORY_KEY,
 ] as const;
 
