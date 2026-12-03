@@ -143,12 +143,10 @@ export default function ComputePage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
-                Nodes
-              </Title>
-              <FavoriteButton name="Nodes" path="/compute" />
-            </Flex>
+            <Title headingLevel="h1" size="2xl">
+              Nodes
+            </Title>
+            <FavoriteButton name="Nodes" path="/compute" />
           </Flex>
 
           <div className="ocs-pods-list__panel">

@@ -69,20 +69,17 @@ export default function ObservePage() {
               Monitor cluster health, metrics, alerts, and logging across your infrastructure
             </p>
           </div>
-          <div className="flex gap-[12px]">
-            <div className="flex items-center gap-[12px]">
-              <FavoriteButton name="Observe" path="/observe" />
-              <select
-                value={timeRange}
-                onChange={(e) => setTimeRange(e.target.value)}
-                className="bg-white dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.2)] dark:border-[rgba(255,255,255,0.2)] rounded-[8px] px-[16px] py-[10px] text-[#151515] dark:text-white cursor-pointer"
-              >
-                <option value="15m">Last 15 minutes</option>
-                <option value="1h">Last hour</option>
-                <option value="6h">Last 6 hours</option>
-                <option value="24h">Last 24 hours</option>
-              </select>
-            </div>
+          <div className="flex gap-[12px] items-center">
+            <select
+              value={timeRange}
+              onChange={(e) => setTimeRange(e.target.value)}
+              className="bg-white dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.2)] dark:border-[rgba(255,255,255,0.2)] rounded-[8px] px-[16px] py-[10px] text-[#151515] dark:text-white cursor-pointer"
+            >
+              <option value="15m">Last 15 minutes</option>
+              <option value="1h">Last hour</option>
+              <option value="6h">Last 6 hours</option>
+              <option value="24h">Last 24 hours</option>
+            </select>
             <button
               onClick={() => setIsAIOpen(true)}
               className="bg-[#0066cc] hover:bg-[#004080] dark:bg-[#4dabf7] dark:hover:bg-[#339af0] text-white px-[20px] py-[10px] rounded-[8px] font-semibold text-[14px] transition-colors flex items-center gap-[8px]"
@@ -90,6 +87,7 @@ export default function ObservePage() {
               <Sparkles className="size-[16px]" />
               Ask AI
             </button>
+            <FavoriteButton name="Observe" path="/observe" />
           </div>
         </div>
 

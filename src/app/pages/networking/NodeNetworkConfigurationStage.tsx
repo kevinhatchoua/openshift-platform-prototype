@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Content, Flex } from "@patternfly/react-core";
+import { Content } from "@patternfly/react-core";
 import { useToast } from "../../contexts/ToastContext";
 import { usePrototypeDemo } from "../../contexts/PrototypeDemoContext";
 import NetworkTopologyPanel from "./NetworkTopologyPanel";
@@ -13,7 +13,6 @@ import {
 import { topologyWorkerCatalogFromGroups } from "./networkTopologyData";
 import { NNC_WIZARD_STEPS } from "./NodeNetworkConfigurationWizard";
 import {
-  NetworkConnectivityCreateDropdown,
   NetworkResourceCreateDropdown,
   type TopologyEditorKind,
 } from "./networkingCreateModals";
@@ -259,20 +258,13 @@ export default function NodeNetworkConfigurationStage({
           path="/networking/topology"
           className="ocs-net-topo-page"
           createButton={
-            <Flex gap={{ default: "gapSm" }}>
-              <NetworkResourceCreateDropdown
-                scope="network-config-phase1"
-                toggleLabel="Create network"
-                onSelect={(kind: TopologyEditorKind) => {
-                  guardEditor(() => openEditor({ kind, mode: "create" }));
-                }}
-              />
-              <NetworkConnectivityCreateDropdown
-                onSelect={(kind: TopologyEditorKind) => {
-                  guardEditor(() => openEditor({ kind, mode: "create" }));
-                }}
-              />
-            </Flex>
+            <NetworkResourceCreateDropdown
+              scope="network-config-phase1"
+              toggleLabel="Create network"
+              onSelect={(kind: TopologyEditorKind) => {
+                guardEditor(() => openEditor({ kind, mode: "create" }));
+              }}
+            />
           }
           extraHeader={<NetworkingTopologyTechPreviewAlert snapshotExplorer />}
         >

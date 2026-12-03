@@ -141,13 +141,13 @@ export default function NamespacesPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 Namespaces
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create Namespace</PrototypeCreateButton>
               <FavoriteButton name="Namespaces" path="/administration/namespaces" />
             </Flex>
-            <PrototypeCreateButton>Create Namespace</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

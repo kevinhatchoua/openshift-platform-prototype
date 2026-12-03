@@ -151,17 +151,15 @@ export default function GitOpsRolloutsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
-                Rollouts
-              </Title>
-              <FavoriteButton name="Rollouts" path="/gitops/rollouts" />
-            </Flex>
+            <Title headingLevel="h1" size="2xl">
+              Rollouts
+            </Title>
             <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapMd" }}>
               <GitOpsInstancePicker instance={instance} setInstance={setInstance} />
               <Button variant="primary" onClick={() => navigate("/gitops/create?kind=rollout")}>
                 Create Rollout
               </Button>
+              <FavoriteButton name="Rollouts" path="/gitops/rollouts" />
             </Flex>
           </Flex>
 

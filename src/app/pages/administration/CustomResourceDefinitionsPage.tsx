@@ -134,13 +134,13 @@ export default function CustomResourceDefinitionsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 CustomResourceDefinitions
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create CRD</PrototypeCreateButton>
               <FavoriteButton name="CustomResourceDefinitions" path="/administration/custom-resource-definitions" />
             </Flex>
-            <PrototypeCreateButton>Create CRD</PrototypeCreateButton>
           </Flex>
 
           <Content component="p">

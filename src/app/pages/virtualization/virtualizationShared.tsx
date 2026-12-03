@@ -17,7 +17,7 @@ import FolderOpenIcon from "@patternfly/react-icons/dist/esm/icons/folder-open-i
 import FolderIcon from "@patternfly/react-icons/dist/esm/icons/folder-icon";
 import CubesIcon from "@patternfly/react-icons/dist/esm/icons/cubes-icon";
 import Breadcrumbs from "../../components/Breadcrumbs";
-import FavoriteButton from "../../components/FavoriteButton";
+import PageTitleBar from "../../components/PageTitleBar";
 import { prototypeCreatePath } from "../../components/prototype/prototypeCreatePaths";
 import { vmDetailPath } from "../networking/networkingMockData";
 import { getProjectVmCounts, getVmsForProject, VIRT_CRUMB, VIRT_PROJECTS } from "./virtualizationMockData";
@@ -43,19 +43,12 @@ export function VirtualizationPageShell({
     <div className="ocs-app-page-outer ocs-virt-page w-full">
       <Breadcrumbs items={[{ label: "Home", path: "/" }, VIRT_CRUMB, { label: title, path }]}>
         <Flex direction={{ default: "column" }} gap={{ default: "gapLg" }} className="ocs-virt-page__body">
-          <Flex
-            alignItems={{ default: "alignItemsCenter" }}
-            justifyContent={{ default: "justifyContentSpaceBetween" }}
-            flexWrap={{ default: "wrap" }}
-            gap={{ default: "gapMd" }}
-          >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
-                {title}
-              </Title>
-              <FavoriteButton name={title} path={path} />
-            </Flex>
-            {createMenu ??
+          <PageTitleBar
+            title={title}
+            favoriteName={title}
+            favoritePath={path}
+            actions={
+              createMenu ??
               (createLabel && createTo ? (
                 <Button variant="primary" component={Link} to={createTo}>
                   {createLabel}
@@ -64,8 +57,9 @@ export function VirtualizationPageShell({
                 <Button variant="primary" component={Link} to={createToPath}>
                   {createLabel}
                 </Button>
-              ) : null)}
-          </Flex>
+              ) : null)
+            }
+          />
           {children}
         </Flex>
       </Breadcrumbs>

@@ -69,6 +69,8 @@ export type Cnv1Card = {
   addresses?: string[];
   /** Namespace for Kubernetes connectivity objects (Service, Route, policies). */
   namespace?: string;
+  /** Kubernetes-style labels for connectivity objects (prototype metadata). */
+  labels?: Record<string, string>;
 };
 
 export const CNV1_TIERS: { id: Cnv1TierId; label: string }[] = [

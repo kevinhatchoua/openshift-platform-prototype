@@ -112,11 +112,13 @@ export default function NadDetailPage() {
               <Title headingLevel="h1" size="2xl">
                 {nad.name}
               </Title>
+            </Flex>
+            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+              <Link to={topologyPath} className="pf-v6-c-button pf-m-link">
+                View in Topology
+              </Link>
               <FavoriteButton name={nad.name} path={detailPath} />
             </Flex>
-            <Link to={topologyPath} className="pf-v6-c-button pf-m-link">
-              View in Topology
-            </Link>
           </Flex>
 
           <Tabs

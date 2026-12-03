@@ -202,13 +202,13 @@ export default function JobsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 Jobs
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create Job</PrototypeCreateButton>
               <FavoriteButton name="Jobs" path="/workloads/jobs" />
             </Flex>
-            <PrototypeCreateButton>Create Job</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

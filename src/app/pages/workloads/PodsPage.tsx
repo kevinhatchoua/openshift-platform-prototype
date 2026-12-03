@@ -171,13 +171,13 @@ export default function PodsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 Pods
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create Pod</PrototypeCreateButton>
               <FavoriteButton name="Pods" path="/workloads/pods" />
             </Flex>
-            <PrototypeCreateButton>Create Pod</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

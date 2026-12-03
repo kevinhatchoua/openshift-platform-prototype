@@ -77,7 +77,6 @@ export default function NetworkResourceDetailShell({
               <Title headingLevel="h1" size="2xl">
                 {name}
               </Title>
-              <FavoriteButton name={name} path={detailPath} />
             </Flex>
             <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
               {headerExtra}
@@ -100,6 +99,7 @@ export default function NetworkResourceDetailShell({
                   </DropdownItem>
                 </DropdownList>
               </Dropdown>
+              <FavoriteButton name={name} path={detailPath} />
             </Flex>
           </Flex>
 

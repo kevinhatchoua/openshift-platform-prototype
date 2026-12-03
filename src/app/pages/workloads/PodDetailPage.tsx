@@ -198,13 +198,13 @@ export default function PodDetailPage() {
               />
             </Flex>
             <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
-              <FavoriteButton name={pod.name} path={detailPath} />
               <PodActionsMenu
                 pod={pod}
                 variant="secondary"
                 label="Actions"
                 onDebug={(p) => setDebugTarget({ namespace: p.namespace, name: p.name, pod: p })}
               />
+              <FavoriteButton name={pod.name} path={detailPath} />
             </Flex>
           </Flex>
 

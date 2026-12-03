@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -27,8 +28,6 @@ import {
   DrawerHead,
   DrawerPanelBody,
   DrawerPanelContent,
-  ExpandableSection,
-  FormGroup,
   FormSelect,
   FormSelectOption,
   Label,
@@ -58,6 +57,7 @@ import ExclamationCircleIcon from "@patternfly/react-icons/dist/esm/icons/exclam
 import ExclamationTriangleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-triangle-icon";
 import NetworkIcon from "@patternfly/react-icons/dist/esm/icons/network-icon";
 import PencilAltIcon from "@patternfly/react-icons/dist/esm/icons/pencil-alt-icon";
+import GripVerticalIcon from "@patternfly/react-icons/dist/esm/icons/grip-vertical-icon";
 import ServerIcon from "@patternfly/react-icons/dist/esm/icons/server-icon";
 import NmStateCapabilityInlineAlert from "../NmStateCapabilityInlineAlert";
 import NmStateOperatorBlockedState from "../NmStateOperatorBlockedState";
@@ -71,8 +71,22 @@ import {
   initialCollapsedTierSections,
   initialCollapseRepeats,
   initialExpandedAggregates,
+  initialNetworkColumnOrder,
   writeTopologyExplorerLayout,
 } from "./topologyExplorerLayout";
+import {
+  mergeNetworkColumnOrder,
+  reorderNetworkColumns,
+  sortNetworksByColumnOrder,
+} from "./topologyExplorerColumnOrder";
+import {
+  healthFilterLabel,
+  healthMatchesFilter,
+  isTopologyHealthFilter,
+  TOPOLOGY_HEALTH_FILTER_OPTIONS,
+  type ObjectHealthStatus,
+  type TopologyHealthFilter,
+} from "./topologyHealthFilter";
 import {
   cardMatchesTopologySearch,
   emptyTopologySearchCriteria,
@@ -83,6 +97,7 @@ import {
 } from "./topologyExplorerSearch";
 import AngleDownIcon from "@patternfly/react-icons/dist/esm/icons/angle-down-icon";
 import AngleRightIcon from "@patternfly/react-icons/dist/esm/icons/angle-right-icon";
+import FilterIcon from "@patternfly/react-icons/dist/esm/icons/filter-icon";
 import { Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { OcsPrototypeListTable } from "../../../components/dataView/OcsPrototypeListTable";
 import {
@@ -440,8 +455,6 @@ function ConditionAlert({ condition }: { condition: DemoCondition }) {
   );
 }
 
-type ObjectHealthStatus = "success" | "warning" | "danger";
-
 function objectHealthFromCondition(condition?: DemoCondition): { status: ObjectHealthStatus; ariaLabel: string } {
   if (!condition) {
     return { status: "success", ariaLabel: "Healthy" };
@@ -525,14 +538,36 @@ function tierObjectCount(cell: { chip: Cnv1Card | null; cards: Cnv1Card[] }): nu
   return cell.cards.length;
 }
 
+function cardHealthStatus(card: Cnv1Card): ObjectHealthStatus {
+  return objectHealthFromCondition(primaryCondition(conditionsForCard(card))).status;
+}
+
+function chipHealthMatches(
+  network: Cnv1Network,
+  chipTemplate: Cnv1Card,
+  nodeName: string | null,
+  healthFilter: TopologyHealthFilter
+): boolean {
+  if (healthFilter === "all") return true;
+  const nodes = nodeName ? CNV1_NODES.filter((node) => node.name === nodeName) : CNV1_NODES;
+  return nodes.some((node) =>
+    healthMatchesFilter(
+      objectHealthFromCondition(conditionForChip(network.id, chipTemplate.role, node.name)).status,
+      healthFilter
+    )
+  );
+}
+
 function cardMatches(
   card: Cnv1Card,
   search: TopologySearchCriteria,
   resourceFilter: TopologyResourceFilter,
+  healthFilter: TopologyHealthFilter,
   network: Cnv1Network,
   resolveNetwork: (id: string) => Cnv1Network | undefined
 ): boolean {
   if (!cardMatchesResourceFilter(card, network, resourceFilter)) return false;
+  if (!healthMatchesFilter(cardHealthStatus(card), healthFilter)) return false;
   return cardMatchesTopologySearch(card, network, search, resolveNetwork);
 }
 
@@ -564,13 +599,26 @@ export default function TopologyExplorer({
     readStoredDrawerWidth(TOPO_EXPLORER_DRAWER_WIDTH_KEY, "420px"),
   );
   const [searchCriteria, setSearchCriteria] = useState<TopologySearchCriteria>(emptyTopologySearchCriteria);
-  const [advancedSearchOpen, setAdvancedSearchOpen] = useState(false);
+  const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
   const [resourceFilter, setResourceFilter] = useState<TopologyResourceFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [networkFilter, setNetworkFilter] = useState("all");
   const [nodeFilter, setNodeFilter] = useState("all");
   const [networkFilterOpen, setNetworkFilterOpen] = useState(false);
   const [nodeFilterOpen, setNodeFilterOpen] = useState(false);
+  const [healthFilter, setHealthFilter] = useState<TopologyHealthFilter>("all");
+  const [healthFilterOpen, setHealthFilterOpen] = useState(false);
+  const [networkColumnOrder, setNetworkColumnOrder] = useState<string[]>(initialNetworkColumnOrder);
+  const columnDragIdRef = useRef<string | null>(null);
+  const columnDragLayerRef = useRef<HTMLElement | null>(null);
+  const columnDragSourceRef = useRef<HTMLElement | null>(null);
+  const columnDragPointerOffsetRef = useRef({ x: 0, y: 0 });
+  const columnDragOverRafRef = useRef<number | null>(null);
+  const columnDragOverTargetRef = useRef<string | null>(null);
+  const [columnDragPreview, setColumnDragPreview] = useState<{
+    draggedId: string;
+    overId: string | null;
+  } | null>(null);
   const [scopeTab, setScopeTab] = useState("logical");
 
   useEffect(() => {
@@ -579,8 +627,9 @@ export default function TopologyExplorer({
       collapseRepeats,
       collapsedTierSections: [...collapsedTierSections],
       expandedAggregates: [...expandedAggregates],
+      networkColumnOrder,
     });
-  }, [collapseRepeats, collapsedTierSections, expandedAggregates]);
+  }, [collapseRepeats, collapsedTierSections, expandedAggregates, networkColumnOrder]);
 
   useEffect(() => {
     if (!drawer) return;
@@ -627,7 +676,10 @@ export default function TopologyExplorer({
   const selectedNodeName = selection.type === "node" ? selection.nodeName : null;
   const activeNetworkId = selection.type === "network" ? selection.networkId : null;
   const hasScopeFilters =
-    resourceFilter !== "all" || networkFilter !== "all" || nodeFilter !== "all";
+    resourceFilter !== "all" ||
+    networkFilter !== "all" ||
+    nodeFilter !== "all" ||
+    healthFilter !== "all";
   const hasActiveFilters = hasScopeFilters || topologySearchIsActive(searchCriteria);
   /** Only scope filters disable aggregate collapse; search still refines cards without changing ladder density mode. */
   const searching = hasScopeFilters;
@@ -681,6 +733,7 @@ export default function TopologyExplorer({
           expandedAggregates,
           searchCriteria,
           resourceFilter,
+          healthFilter,
           resolveCards,
           resolveNetwork,
         ),
@@ -695,6 +748,7 @@ export default function TopologyExplorer({
   }, [
     catalogNetworks,
     resourceFilter,
+    healthFilter,
     explorerNodeScope,
     expandedAggregates,
     searchCriteria,
@@ -716,6 +770,7 @@ export default function TopologyExplorer({
           expandedAggregates,
           searchCriteria,
           opt.id,
+          healthFilter,
           resolveCards,
           resolveNetwork,
         );
@@ -729,6 +784,7 @@ export default function TopologyExplorer({
   }, [
     catalogNetworks,
     networkFilter,
+    healthFilter,
     explorerNodeScope,
     expandedAggregates,
     searchCriteria,
@@ -749,6 +805,7 @@ export default function TopologyExplorer({
           expandedAggregates,
           searchCriteria,
           resourceFilter,
+          healthFilter,
           resolveCards,
           resolveNetwork,
         );
@@ -762,10 +819,47 @@ export default function TopologyExplorer({
     catalogNetworks,
     networkFilter,
     resourceFilter,
+    healthFilter,
     expandedAggregates,
     searchCriteria,
     resolveCards,
     nodeFilter,
+    resolveNetwork,
+  ]);
+
+  const healthFilterOptions = useMemo(() => {
+    const options = TOPOLOGY_HEALTH_FILTER_OPTIONS.filter((opt) => {
+      if (opt.id === "all") return true;
+      return catalogNetworks.some((network) => {
+        if (networkFilter !== "all" && network.id !== networkFilter) return false;
+        if (!networkMatchesResourceFilter(network, resourceFilter)) return false;
+        return columnHasMatch(
+          network,
+          explorerNodeScope,
+          false,
+          expandedAggregates,
+          searchCriteria,
+          resourceFilter,
+          opt.id,
+          resolveCards,
+          resolveNetwork,
+        );
+      });
+    });
+    if (!options.some((opt) => opt.id === healthFilter)) {
+      const current = TOPOLOGY_HEALTH_FILTER_OPTIONS.find((opt) => opt.id === healthFilter);
+      if (current) return [current, ...options];
+    }
+    return options;
+  }, [
+    catalogNetworks,
+    networkFilter,
+    resourceFilter,
+    healthFilter,
+    explorerNodeScope,
+    expandedAggregates,
+    searchCriteria,
+    resolveCards,
     resolveNetwork,
   ]);
 
@@ -775,6 +869,8 @@ export default function TopologyExplorer({
       if (fieldId === "search-role") return { ...current, role: "" };
       if (fieldId === "search-namespace") return { ...current, namespace: "" };
       if (fieldId === "search-tier") return { ...current, tier: "all" };
+      if (fieldId === "search-label") return { ...current, labelSelector: "" };
+      if (fieldId === "search-custom-query") return { ...current, customQuery: "" };
       return current;
     });
   }, []);
@@ -784,11 +880,16 @@ export default function TopologyExplorer({
     setResourceFilter("all");
     setNetworkFilter("all");
     setNodeFilter("all");
-    setAdvancedSearchOpen(false);
+    setHealthFilter("all");
+    setAdvancedFilterOpen(false);
   }, []);
 
   const onResourceFilterSelect = useCallback((value: TopologyResourceFilter) => {
     setResourceFilter(value);
+  }, []);
+
+  const onHealthFilterSelect = useCallback((value: TopologyHealthFilter) => {
+    setHealthFilter(value);
   }, []);
 
   const onNetworkFilterSelect = useCallback((value: string) => {
@@ -835,17 +936,26 @@ export default function TopologyExplorer({
         onClose: () => onNodeFilterSelect("all"),
       });
     }
+    if (healthFilter !== "all") {
+      chips.push({
+        id: "health",
+        label: healthFilterLabel(healthFilter),
+        onClose: () => onHealthFilterSelect("all"),
+      });
+    }
     return chips;
   }, [
     searchCriteria,
     resourceFilter,
     networkFilter,
     nodeFilter,
+    healthFilter,
     resolveNetwork,
     clearSearchField,
     onResourceFilterSelect,
     onNetworkFilterSelect,
     onNodeFilterSelect,
+    onHealthFilterSelect,
   ]);
 
   const treeData = useMemo((): TreeViewDataItem[] => {
@@ -900,11 +1010,143 @@ export default function TopologyExplorer({
   const activeItems = useMemo(() => findTreeItems(treeData, activeIds), [treeData, activeIds]);
 
   /** Ladder shows every network column unless the toolbar network filter scopes it. Tree network selection does not hide other columns. */
-  const ladderNetworks = catalogNetworks.filter((network) => {
-    if (networkFilter !== "all" && network.id !== networkFilter) return false;
-    if (!networkMatchesResourceFilter(network, resourceFilter)) return false;
-    return true;
-  });
+  const ladderNetworks = useMemo(
+    () =>
+      catalogNetworks.filter((network) => {
+        if (networkFilter !== "all" && network.id !== networkFilter) return false;
+        if (!networkMatchesResourceFilter(network, resourceFilter)) return false;
+        return true;
+      }),
+    [catalogNetworks, networkFilter, resourceFilter],
+  );
+
+  useEffect(() => {
+    const ids = ladderNetworks.map((network) => network.id);
+    setNetworkColumnOrder((current) => mergeNetworkColumnOrder(current, ids));
+  }, [ladderNetworks]);
+
+  const orderedLadderNetworks = useMemo(() => {
+    const previewOrder =
+      columnDragPreview?.overId && columnDragPreview.draggedId ?
+        reorderNetworkColumns(networkColumnOrder, columnDragPreview.draggedId, columnDragPreview.overId)
+      : networkColumnOrder;
+    return sortNetworksByColumnOrder(ladderNetworks, previewOrder);
+  }, [ladderNetworks, networkColumnOrder, columnDragPreview]);
+
+  const clearColumnDrag = useCallback(() => {
+    columnDragIdRef.current = null;
+    columnDragOverTargetRef.current = null;
+    if (columnDragOverRafRef.current !== null) {
+      cancelAnimationFrame(columnDragOverRafRef.current);
+      columnDragOverRafRef.current = null;
+    }
+    setColumnDragPreview(null);
+    columnDragLayerRef.current?.remove();
+    columnDragLayerRef.current = null;
+    columnDragSourceRef.current?.classList.remove("ocs-topo-explorer__column--drag-source-hidden");
+    columnDragSourceRef.current = null;
+  }, []);
+
+  const onColumnReorder = useCallback((draggedId: string, targetId: string) => {
+    setNetworkColumnOrder((order) => reorderNetworkColumns(order, draggedId, targetId));
+  }, []);
+
+  const onColumnDragStart = useCallback((networkId: string) => {
+    return (event: React.DragEvent<HTMLButtonElement>) => {
+      columnDragIdRef.current = networkId;
+      columnDragOverTargetRef.current = null;
+      setColumnDragPreview({ draggedId: networkId, overId: null });
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", networkId);
+
+      const column = event.currentTarget.closest("[data-network-column]");
+      if (column instanceof HTMLElement) {
+        const rect = column.getBoundingClientRect();
+        columnDragPointerOffsetRef.current = {
+          x: event.clientX - rect.left,
+          y: event.clientY - rect.top,
+        };
+
+        const placeholder = document.createElement("p");
+        placeholder.style.height = "0";
+        placeholder.style.width = "1px";
+        placeholder.style.overflow = "hidden";
+        placeholder.style.opacity = "0";
+        placeholder.style.position = "fixed";
+        placeholder.style.top = "0";
+        placeholder.style.left = "0";
+        document.body.appendChild(placeholder);
+        event.dataTransfer.setDragImage(placeholder, 0, 0);
+        window.setTimeout(() => placeholder.remove(), 0);
+
+        const layer = column.cloneNode(true) as HTMLElement;
+        layer.setAttribute("aria-hidden", "true");
+        layer.removeAttribute("data-network-column");
+        layer.classList.remove("ocs-topo-explorer__column--focused", "ocs-topo-explorer__column--drawer-network");
+        layer.classList.add("ocs-topo-explorer__column-drag-layer");
+        layer.style.width = `${rect.width}px`;
+        layer.style.left = `${rect.left}px`;
+        layer.style.top = `${rect.top}px`;
+        document.body.appendChild(layer);
+        columnDragLayerRef.current = layer;
+
+        column.classList.add("ocs-topo-explorer__column--drag-source-hidden");
+        columnDragSourceRef.current = column;
+      }
+
+      event.stopPropagation();
+    };
+  }, []);
+
+  const onColumnDrag = useCallback((event: React.DragEvent<HTMLButtonElement>) => {
+    const layer = columnDragLayerRef.current;
+    if (!layer) return;
+    const { x, y } = columnDragPointerOffsetRef.current;
+    layer.style.left = `${event.clientX - x}px`;
+    layer.style.top = `${event.clientY - y}px`;
+  }, []);
+
+  const onColumnDragOver = useCallback((targetId: string) => {
+    return (event: React.DragEvent<HTMLElement>) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      const dragged = columnDragIdRef.current;
+      if (!dragged || dragged === targetId) return;
+      if (columnDragOverTargetRef.current === targetId) return;
+      columnDragOverTargetRef.current = targetId;
+      if (columnDragOverRafRef.current !== null) return;
+      columnDragOverRafRef.current = requestAnimationFrame(() => {
+        columnDragOverRafRef.current = null;
+        const overId = columnDragOverTargetRef.current;
+        const activeDragged = columnDragIdRef.current;
+        if (!activeDragged || !overId || activeDragged === overId) return;
+        setColumnDragPreview((current) => {
+          if (!current || current.draggedId !== activeDragged) {
+            return { draggedId: activeDragged, overId };
+          }
+          if (current.overId === overId) return current;
+          return { draggedId: activeDragged, overId };
+        });
+      });
+    };
+  }, []);
+
+  const onColumnDragEnd = useCallback(() => {
+    clearColumnDrag();
+  }, [clearColumnDrag]);
+
+  const onColumnDrop = useCallback((targetId: string) => {
+    return (event: React.DragEvent<HTMLElement>) => {
+      event.preventDefault();
+      const dragged = columnDragIdRef.current;
+      if (!dragged || dragged === targetId) {
+        clearColumnDrag();
+        return;
+      }
+      onColumnReorder(dragged, targetId);
+      clearColumnDrag();
+    };
+  }, [clearColumnDrag, onColumnReorder]);
 
   const sessionOverlayCountRef = useRef(sessionOverlayNetworks.length);
   useEffect(() => {
@@ -1063,9 +1305,94 @@ export default function TopologyExplorer({
         ? (resolveNetwork(selection.networkId)?.label ?? "Network")
         : "Cluster logical topology";
 
+  const advancedFilterActive =
+    searchCriteria.role !== "" ||
+    searchCriteria.namespace.trim() !== "" ||
+    searchCriteria.tier !== "all" ||
+    searchCriteria.labelSelector.trim() !== "" ||
+    searchCriteria.customQuery.trim() !== "";
+
+  const advancedFilteringPanel = (
+    <div className="ocs-topo-explorer__advanced-filter-fields" role="group" aria-label="Advanced filtering">
+      <div className="ocs-topo-explorer__advanced-filter-field ocs-topo-explorer__advanced-filter-field--role">
+        <label className="ocs-topo-explorer__advanced-filter-field-label" htmlFor="topo-adv-role">
+          Object role
+        </label>
+        <FormSelect
+          id="topo-adv-role"
+          aria-label="Object role"
+          value={searchCriteria.role}
+          onChange={(_event, value) => setSearchCriteria((current) => ({ ...current, role: value }))}
+        >
+          <FormSelectOption value="" label="Any role" />
+          {TOPOLOGY_OBJECT_ROLE_OPTIONS.map((role) => (
+            <FormSelectOption key={role} value={role} label={role} />
+          ))}
+        </FormSelect>
+      </div>
+      <div className="ocs-topo-explorer__advanced-filter-field ocs-topo-explorer__advanced-filter-field--namespace">
+        <label className="ocs-topo-explorer__advanced-filter-field-label" htmlFor="topo-adv-namespace">
+          Namespace
+        </label>
+        <TextInput
+          id="topo-adv-namespace"
+          aria-label="Namespace"
+          value={searchCriteria.namespace}
+          onChange={(_event, value) => setSearchCriteria((current) => ({ ...current, namespace: value }))}
+          placeholder="Exact namespace"
+        />
+      </div>
+      <div className="ocs-topo-explorer__advanced-filter-field ocs-topo-explorer__advanced-filter-field--tier">
+        <label className="ocs-topo-explorer__advanced-filter-field-label" htmlFor="topo-adv-tier">
+          Ladder section
+        </label>
+        <FormSelect
+          id="topo-adv-tier"
+          aria-label="Ladder section"
+          value={searchCriteria.tier}
+          onChange={(_event, value) =>
+            setSearchCriteria((current) => ({
+              ...current,
+              tier: value === "all" ? "all" : (value as Cnv1TierId),
+            }))
+          }
+        >
+          <FormSelectOption value="all" label="All sections" />
+          {CNV1_TIERS.map((tier) => (
+            <FormSelectOption key={tier.id} value={tier.id} label={tier.label} />
+          ))}
+        </FormSelect>
+      </div>
+      <div className="ocs-topo-explorer__advanced-filter-field ocs-topo-explorer__advanced-filter-field--label">
+        <label className="ocs-topo-explorer__advanced-filter-field-label" htmlFor="topo-adv-label">
+          Label
+        </label>
+        <TextInput
+          id="topo-adv-label"
+          aria-label="Kubernetes label"
+          value={searchCriteria.labelSelector}
+          onChange={(_event, value) => setSearchCriteria((current) => ({ ...current, labelSelector: value }))}
+          placeholder="key=value"
+        />
+      </div>
+      <div className="ocs-topo-explorer__advanced-filter-field ocs-topo-explorer__advanced-filter-field--query">
+        <label className="ocs-topo-explorer__advanced-filter-field-label" htmlFor="topo-adv-query">
+          Custom query
+        </label>
+        <TextInput
+          id="topo-adv-query"
+          aria-label="Custom query"
+          value={searchCriteria.customQuery}
+          onChange={(_event, value) => setSearchCriteria((current) => ({ ...current, customQuery: value }))}
+          placeholder="kind:NetworkPolicy namespace:demo-mirror"
+        />
+      </div>
+    </div>
+  );
+
   const columns = (
     <NetworkColumns
-      networks={ladderNetworks}
+      networks={orderedLadderNetworks}
       focusedNetworkId={activeNetworkId}
       nodeName={scopedNodeName}
       collapseActive={collapseActive}
@@ -1079,6 +1406,7 @@ export default function TopologyExplorer({
       search={searchCriteria}
       resolveNetwork={resolveNetwork}
       resourceFilter={resourceFilter}
+      healthFilter={healthFilter}
       selectedCardId={
         drawer?.type === "card" && drawer.card?.id
           ? drawer.card.id
@@ -1087,6 +1415,12 @@ export default function TopologyExplorer({
             : null
       }
       resolveCards={resolveCards}
+      onColumnDragStart={onColumnDragStart}
+      onColumnDrag={onColumnDrag}
+      onColumnDragOver={onColumnDragOver}
+      onColumnDragEnd={onColumnDragEnd}
+      onColumnDrop={onColumnDrop}
+      columnDragPreview={columnDragPreview}
     />
   );
 
@@ -1210,6 +1544,52 @@ export default function TopologyExplorer({
                   </SelectList>
                 </Select>
               </ToolbarItem>
+              <ToolbarItem className="ocs-topo-explorer__toolbar-filter">
+                <Select
+                  isOpen={healthFilterOpen}
+                  selected={healthFilter}
+                  onSelect={(_event, value) => {
+                    if (isTopologyHealthFilter(value)) {
+                      onHealthFilterSelect(value);
+                    }
+                    setHealthFilterOpen(false);
+                  }}
+                  onOpenChange={setHealthFilterOpen}
+                  toggle={(toggleRef) => (
+                    <MenuToggle
+                      ref={toggleRef}
+                      className="ocs-topo-explorer__filter-toggle"
+                      onClick={() => setHealthFilterOpen((open) => !open)}
+                      isExpanded={healthFilterOpen}
+                    >
+                      {healthFilterLabel(healthFilter)}
+                    </MenuToggle>
+                  )}
+                >
+                  <SelectList>
+                    {healthFilterOptions.map(({ id, label }) => (
+                      <SelectOption key={id} value={id}>
+                        {label}
+                      </SelectOption>
+                    ))}
+                  </SelectList>
+                </Select>
+              </ToolbarItem>
+              <ToolbarItem className="ocs-topo-explorer__toolbar-advanced-filter">
+                <Tooltip content="Advanced filtering">
+                  <Button
+                    variant="plain"
+                    className={`ocs-topo-explorer__advanced-filter-trigger${
+                      advancedFilterActive ? " ocs-topo-explorer__advanced-filter-trigger--active" : ""
+                    }${advancedFilterOpen ? " ocs-topo-explorer__advanced-filter-trigger--open" : ""}`}
+                    aria-label="Advanced filtering"
+                    aria-expanded={advancedFilterOpen}
+                    aria-controls="ocs-topo-explorer-advanced-filter-panel"
+                    icon={<FilterIcon aria-hidden />}
+                    onClick={() => setAdvancedFilterOpen((open) => !open)}
+                  />
+                </Tooltip>
+              </ToolbarItem>
               {selection.type === "node" ? null : (
                 <ToolbarItem className="ocs-topo-explorer__toolbar-switch" align={{ default: "alignEnd" }}>
                   <Switch
@@ -1221,6 +1601,16 @@ export default function TopologyExplorer({
                 </ToolbarItem>
               )}
             </ToolbarContent>
+            {advancedFilterOpen ? (
+              <ToolbarContent className="ocs-topo-explorer__toolbar-row ocs-topo-explorer__toolbar-row--advanced-filter">
+                <ToolbarItem
+                  className="ocs-topo-explorer__advanced-filter-panel"
+                  id="ocs-topo-explorer-advanced-filter-panel"
+                >
+                  {advancedFilteringPanel}
+                </ToolbarItem>
+              </ToolbarContent>
+            ) : null}
             {filterChips.length > 0 ? (
               <ToolbarContent className="ocs-topo-explorer__toolbar-row ocs-topo-explorer__toolbar-row--chips">
                 <ToolbarItem>
@@ -1240,56 +1630,6 @@ export default function TopologyExplorer({
               </ToolbarContent>
             ) : null}
           </Toolbar>
-          <ExpandableSection
-            className="ocs-topo-explorer__advanced-search"
-            toggleText="Advanced search"
-            isExpanded={advancedSearchOpen}
-            onToggle={(_event, expanded) => setAdvancedSearchOpen(expanded)}
-          >
-            <p className="ocs-topo-explorer__advanced-search-hint">
-              Step 4 refinement: object role, namespace, and ladder section apply after scope filters and combine with
-              the search box. Changing one field does not clear the others.
-            </p>
-            <div className="ocs-topo-explorer__advanced-search-fields">
-              <FormGroup label="Object role" fieldId="topo-adv-role">
-                <FormSelect
-                  id="topo-adv-role"
-                  value={searchCriteria.role}
-                  onChange={(_event, value) => setSearchCriteria((current) => ({ ...current, role: value }))}
-                >
-                  <FormSelectOption value="" label="Any role" />
-                  {TOPOLOGY_OBJECT_ROLE_OPTIONS.map((role) => (
-                    <FormSelectOption key={role} value={role} label={role} />
-                  ))}
-                </FormSelect>
-              </FormGroup>
-              <FormGroup label="Namespace" fieldId="topo-adv-namespace">
-                <TextInput
-                  id="topo-adv-namespace"
-                  value={searchCriteria.namespace}
-                  onChange={(_event, value) => setSearchCriteria((current) => ({ ...current, namespace: value }))}
-                  placeholder="Exact namespace on Service, Route, or policy"
-                />
-              </FormGroup>
-              <FormGroup label="Ladder section" fieldId="topo-adv-tier">
-                <FormSelect
-                  id="topo-adv-tier"
-                  value={searchCriteria.tier}
-                  onChange={(_event, value) =>
-                    setSearchCriteria((current) => ({
-                      ...current,
-                      tier: value === "all" ? "all" : (value as Cnv1TierId),
-                    }))
-                  }
-                >
-                  <FormSelectOption value="all" label="All sections" />
-                  {CNV1_TIERS.map((tier) => (
-                    <FormSelectOption key={tier.id} value={tier.id} label={tier.label} />
-                  ))}
-                </FormSelect>
-              </FormGroup>
-            </div>
-          </ExpandableSection>
         </div>
         <div className="ocs-topo-explorer__stage">
           <Drawer isExpanded={drawer !== null} isInline position="end">
@@ -1496,9 +1836,16 @@ function NetworkColumns({
   onActivateNetwork,
   search,
   resourceFilter,
+  healthFilter,
   selectedCardId,
   resolveCards,
   resolveNetwork,
+  onColumnDragStart,
+  onColumnDrag,
+  onColumnDragOver,
+  onColumnDragEnd,
+  onColumnDrop,
+  columnDragPreview,
 }: {
   networks: Cnv1Network[];
   focusedNetworkId: string | null;
@@ -1513,10 +1860,44 @@ function NetworkColumns({
   onActivateNetwork: (networkId: string) => void;
   search: TopologySearchCriteria;
   resourceFilter: TopologyResourceFilter;
+  healthFilter: TopologyHealthFilter;
   selectedCardId: string | null;
   resolveCards: CardsForNetwork;
   resolveNetwork: (id: string) => Cnv1Network | undefined;
+  onColumnDragStart: (networkId: string) => (event: React.DragEvent<HTMLButtonElement>) => void;
+  onColumnDrag: (event: React.DragEvent<HTMLButtonElement>) => void;
+  onColumnDragOver: (targetId: string) => (event: React.DragEvent<HTMLElement>) => void;
+  onColumnDragEnd: () => void;
+  onColumnDrop: (targetId: string) => (event: React.DragEvent<HTMLElement>) => void;
+  columnDragPreview: { draggedId: string; overId: string | null } | null;
 }) {
+  const columnsContainerRef = useRef<HTMLDivElement>(null);
+  const columnRectsRef = useRef<Map<string, DOMRect>>(new Map());
+
+  useLayoutEffect(() => {
+    const container = columnsContainerRef.current;
+    if (!container) return;
+    const columnElements = [...container.querySelectorAll<HTMLElement>("[data-network-column]")];
+    const nextRects = new Map<string, DOMRect>();
+    columnElements.forEach((element) => {
+      const id = element.getAttribute("data-network-column");
+      if (!id) return;
+      const nextRect = element.getBoundingClientRect();
+      nextRects.set(id, nextRect);
+      const prevRect = columnRectsRef.current.get(id);
+      if (!columnDragPreview || !prevRect || id === columnDragPreview.draggedId) return;
+      const deltaX = prevRect.left - nextRect.left;
+      if (Math.abs(deltaX) < 2) return;
+      element.style.transform = `translateX(${deltaX}px)`;
+      element.style.transition = "none";
+      requestAnimationFrame(() => {
+        element.style.transition = "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+        element.style.transform = "";
+      });
+    });
+    columnRectsRef.current = nextRects;
+  }, [networks, columnDragPreview]);
+
   const anyVisible = networks.some((network) =>
     columnHasMatch(
       network,
@@ -1525,6 +1906,7 @@ function NetworkColumns({
       expandedAggregates,
       search,
       resourceFilter,
+      healthFilter,
       resolveCards,
       resolveNetwork,
     ),
@@ -1533,7 +1915,13 @@ function NetworkColumns({
     return <p className="ocs-topo-explorer__empty">No objects match.</p>;
   }
   return (
-    <div className="ocs-topo-explorer__columns" aria-label="Logical topology">
+    <div
+      ref={columnsContainerRef}
+      className={`ocs-topo-explorer__columns${
+        columnDragPreview ? " ocs-topo-explorer__columns--drag-active" : ""
+      }`}
+      aria-label="Logical topology"
+    >
       {networks.map((network) => (
         <NetworkColumn
           key={network.id}
@@ -1550,9 +1938,16 @@ function NetworkColumns({
           onActivateNetwork={onActivateNetwork}
           search={search}
           resourceFilter={resourceFilter}
+          healthFilter={healthFilter}
           selectedCardId={selectedCardId}
           resolveCards={resolveCards}
           resolveNetwork={resolveNetwork}
+          onColumnDragStart={onColumnDragStart}
+          onColumnDrag={onColumnDrag}
+          onColumnDragOver={onColumnDragOver}
+          onColumnDragEnd={onColumnDragEnd}
+          onColumnDrop={onColumnDrop}
+          columnDragPreview={columnDragPreview}
         />
       ))}
     </div>
@@ -1566,6 +1961,7 @@ function columnHasMatch(
   expandedAggregates: Set<string>,
   search: TopologySearchCriteria,
   resourceFilter: TopologyResourceFilter,
+  healthFilter: TopologyHealthFilter,
   resolveCards: CardsForNetwork,
   resolveNetwork: (id: string) => Cnv1Network | undefined,
 ): boolean {
@@ -1579,6 +1975,7 @@ function columnHasMatch(
       expandedAggregates,
       search,
       resourceFilter,
+      healthFilter,
       resolveCards,
       resolveNetwork,
     ).visible,
@@ -1593,25 +1990,29 @@ function cardsInCell(
   expandedAggregates: Set<string>,
   search: TopologySearchCriteria,
   resourceFilter: TopologyResourceFilter,
+  healthFilter: TopologyHealthFilter,
   resolveCards: CardsForNetwork,
   resolveNetwork: (id: string) => Cnv1Network | undefined,
 ): { chip: Cnv1Card | null; cards: Cnv1Card[]; visible: boolean } {
   const templates = resolveCards(network.id).filter((card) => card.tier === tierId);
   const shared = templates
     .filter((card) => !card.perNode)
-    .filter((card) => cardMatches(card, search, resourceFilter, network, resolveNetwork));
+    .filter((card) => cardMatches(card, search, resourceFilter, healthFilter, network, resolveNetwork));
   const perNode = templates.filter((card) => card.perNode);
   const key = aggregateKey(network.id, tierId);
   const expanded = !collapseActive || expandedAggregates.has(key) || Boolean(nodeName);
   if (!expanded && perNode.length > 0) {
     const chipSource = cardForNode(perNode[0], nodeName ?? CNV1_NODES[0].name);
-    const chipMatches = cardMatches(
+    const chipTextMatches = cardMatches(
       { ...chipSource, nodeName: undefined, label: chipSource.role },
       search,
       resourceFilter,
+      "all",
       network,
       resolveNetwork,
     );
+    const chipHealthOk = chipHealthMatches(network, perNode[0], nodeName, healthFilter);
+    const chipMatches = chipTextMatches && chipHealthOk;
     return {
       chip: chipMatches ? perNode[0] : null,
       cards: shared,
@@ -1621,7 +2022,7 @@ function cardsInCell(
   const nodes = nodeName ? CNV1_NODES.filter((node) => node.name === nodeName) : CNV1_NODES;
   const expandedCards = perNode
     .flatMap((card) => nodes.map((node) => cardForNode(card, node.name)))
-    .filter((card) => cardMatches(card, search, resourceFilter, network, resolveNetwork));
+    .filter((card) => cardMatches(card, search, resourceFilter, healthFilter, network, resolveNetwork));
   return { chip: null, cards: [...expandedCards, ...shared], visible: expandedCards.length > 0 || shared.length > 0 };
 }
 
@@ -1639,9 +2040,16 @@ function NetworkColumn({
   onActivateNetwork,
   search,
   resourceFilter,
+  healthFilter,
   selectedCardId,
   resolveCards,
   resolveNetwork,
+  onColumnDragStart,
+  onColumnDrag,
+  onColumnDragOver,
+  onColumnDragEnd,
+  onColumnDrop,
+  columnDragPreview,
 }: {
   network: Cnv1Network;
   focused?: boolean;
@@ -1656,10 +2064,19 @@ function NetworkColumn({
   onActivateNetwork: (networkId: string) => void;
   search: TopologySearchCriteria;
   resourceFilter: TopologyResourceFilter;
+  healthFilter: TopologyHealthFilter;
   selectedCardId: string | null;
   resolveCards: CardsForNetwork;
   resolveNetwork: (id: string) => Cnv1Network | undefined;
+  onColumnDragStart: (networkId: string) => (event: React.DragEvent<HTMLButtonElement>) => void;
+  onColumnDrag: (event: React.DragEvent<HTMLButtonElement>) => void;
+  onColumnDragOver: (targetId: string) => (event: React.DragEvent<HTMLElement>) => void;
+  onColumnDragEnd: () => void;
+  onColumnDrop: (targetId: string) => (event: React.DragEvent<HTMLElement>) => void;
+  columnDragPreview: { draggedId: string; overId: string | null } | null;
 }) {
+  const isDropTarget =
+    columnDragPreview?.overId === network.id && columnDragPreview.draggedId !== network.id;
   const session = editorFromNetwork(network);
   const networkCondition = primaryCondition(conditionsForNetwork(network.id));
   const cells = CNV1_TIERS.map((tier) => ({
@@ -1672,6 +2089,7 @@ function NetworkColumn({
       expandedAggregates,
       search,
       resourceFilter,
+      healthFilter,
       resolveCards,
       resolveNetwork,
     ),
@@ -1682,7 +2100,9 @@ function NetworkColumn({
       data-network-column={network.id}
       className={`ocs-topo-explorer__column ${networkColumnModifierClass(network.kind)}${focused ? " ocs-topo-explorer__column--focused" : ""}${
         selectedCardId === `network-focus:${network.id}` ? " ocs-topo-explorer__column--drawer-network" : ""
-      }`}
+      }${isDropTarget ? " ocs-topo-explorer__column--drop-target" : ""}`}
+      onDragOver={onColumnDragOver(network.id)}
+      onDrop={onColumnDrop(network.id)}
     >
       <header
         className="ocs-topo-explorer__column-head"
@@ -1692,6 +2112,17 @@ function NetworkColumn({
         }}
       >
         <span className="ocs-topo-explorer__column-title">
+          <Button
+            variant="plain"
+            className="ocs-topo-explorer__column-grip"
+            aria-label={`Reorder ${network.label} column`}
+            icon={<GripVerticalIcon aria-hidden />}
+            draggable
+            onDragStart={onColumnDragStart(network.id)}
+            onDrag={onColumnDrag}
+            onDragEnd={onColumnDragEnd}
+            onClick={(event) => event.stopPropagation()}
+          />
           <span className="ocs-topo-explorer__tree-label">
             <Button
               variant="link"

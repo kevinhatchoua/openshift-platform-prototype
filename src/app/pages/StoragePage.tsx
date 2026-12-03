@@ -219,13 +219,13 @@ export default function StoragePage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 Storage
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton icon={<CubesIcon />}>Create Volume</PrototypeCreateButton>
               <FavoriteButton name="Storage" path="/storage" />
             </Flex>
-            <PrototypeCreateButton icon={<CubesIcon />}>Create Volume</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

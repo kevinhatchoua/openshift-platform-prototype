@@ -256,15 +256,15 @@ export default function WorkloadsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 Workloads
               </Title>
-              <FavoriteButton name="Workloads" path="/workloads" />
-            </Flex>
-            <Button variant="primary" icon={<PlayCircleIcon />}>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<Button variant="primary" icon={<PlayCircleIcon />}>
               Create Workload
             </Button>
+              <FavoriteButton name="Workloads" path="/workloads" />
+            </Flex>
           </Flex>
 
           <div className="ocs-pods-list__panel">

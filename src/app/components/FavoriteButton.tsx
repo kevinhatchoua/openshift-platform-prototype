@@ -29,8 +29,9 @@ export default function FavoriteButton({ name, path, type = 'page' }: FavoriteBu
 
   return (
     <button
+      type="button"
       onClick={handleToggle}
-      className={`p-[8px] rounded-[8px] transition-all ${
+      className={`ocs-page-favorite p-[8px] rounded-[8px] transition-all ${
         favorited
           ? "bg-[#0066cc]/10 dark:bg-[#4dabf7]/10 hover:bg-[#0066cc]/20 dark:hover:bg-[#4dabf7]/20"
           : "hover:bg-[rgba(0,0,0,0.05)] dark:hover:bg-[rgba(255,255,255,0.05)]"

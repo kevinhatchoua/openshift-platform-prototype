@@ -7,6 +7,7 @@ type ConnectivitySeed = {
   role: "Service" | "Route" | "NetworkPolicy" | "MultiNetworkPolicy";
   namespace: string;
   detail: string;
+  labels?: Record<string, string>;
 };
 
 const CONNECTIVITY_BY_NETWORK: Record<string, ConnectivitySeed[]> = {
@@ -16,6 +17,7 @@ const CONNECTIVITY_BY_NETWORK: Record<string, ConnectivitySeed[]> = {
       role: "Service",
       namespace: "openshift-dns",
       detail: "Cluster DNS Service on the default pod network.",
+      labels: { "app.kubernetes.io/name": "dns-default", "openshift.io/run-level": "0" },
     },
     {
       label: "console",
@@ -28,6 +30,7 @@ const CONNECTIVITY_BY_NETWORK: Record<string, ConnectivitySeed[]> = {
       role: "NetworkPolicy",
       namespace: "prod-frontend",
       detail: "Ingress policy for api pods on the default network.",
+      labels: { "networking.example.com/policy-tier": "frontend", "policy-type": "ingress" },
     },
   ],
   "example-p-cudn": [
@@ -105,6 +108,7 @@ function seedToCard(networkId: string, seed: ConnectivitySeed, index: number): C
     perNode: false,
     namespace: seed.namespace,
     detail: seed.detail,
+    labels: seed.labels,
   };
 }
 

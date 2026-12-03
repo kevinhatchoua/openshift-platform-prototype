@@ -162,13 +162,13 @@ export default function DaemonSetsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 DaemonSets
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create DaemonSet</PrototypeCreateButton>
               <FavoriteButton name="DaemonSets" path="/workloads/daemonsets" />
             </Flex>
-            <PrototypeCreateButton>Create DaemonSet</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

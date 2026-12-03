@@ -145,13 +145,13 @@ export default function DeploymentsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 Deployments
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create Deployment</PrototypeCreateButton>
               <FavoriteButton name="Deployments" path="/workloads/deployments" />
             </Flex>
-            <PrototypeCreateButton>Create Deployment</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

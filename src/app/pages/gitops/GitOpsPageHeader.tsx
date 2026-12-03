@@ -1,6 +1,5 @@
 import { type ReactNode } from "react";
-import { Flex, Title } from "@patternfly/react-core";
-import FavoriteButton from "../../components/FavoriteButton";
+import PageTitleBar from "../../components/PageTitleBar";
 import GitOpsInstancePicker, { useGitOpsInstance } from "./GitOpsInstancePicker";
 
 type GitOpsPageHeaderProps = {
@@ -18,25 +17,19 @@ export default function GitOpsPageHeader({
 }: GitOpsPageHeaderProps) {
   const { instance, setInstance } = useGitOpsInstance();
   return (
-    <Flex
-      alignItems={{ default: "alignItemsCenter" }}
-      justifyContent={{ default: "justifyContentSpaceBetween" }}
-      flexWrap={{ default: "wrap" }}
-      gap={{ default: "gapMd" }}
-    >
-      <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-        <Title headingLevel="h1" size="2xl">
-          {title}
-        </Title>
-        <FavoriteButton name={title} path={path} />
-      </Flex>
-      <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapMd" }} flexWrap={{ default: "wrap" }}>
-        {showInstancePicker ? (
-          <GitOpsInstancePicker instance={instance} setInstance={setInstance} />
-        ) : null}
-        {actions}
-      </Flex>
-    </Flex>
+    <PageTitleBar
+      title={title}
+      favoriteName={title}
+      favoritePath={path}
+      actions={
+        <>
+          {showInstancePicker ? (
+            <GitOpsInstancePicker instance={instance} setInstance={setInstance} />
+          ) : null}
+          {actions}
+        </>
+      }
+    />
   );
 }
 

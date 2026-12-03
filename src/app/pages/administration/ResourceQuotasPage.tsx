@@ -118,13 +118,13 @@ export default function ResourceQuotasPage() {
           flexWrap={{ default: "wrap" }}
           gap={{ default: "gapMd" }}
         >
-          <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-            <Title headingLevel="h1" size="2xl">
+          <Title headingLevel="h1" size="2xl">
               ResourceQuotas
             </Title>
+          <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create ResourceQuota</PrototypeCreateButton>
             <FavoriteButton name="ResourceQuotas" path="/administration/resource-quotas" />
           </Flex>
-          <PrototypeCreateButton>Create ResourceQuota</PrototypeCreateButton>
         </Flex>
 
         <Content component="p">

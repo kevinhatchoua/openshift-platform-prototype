@@ -48,19 +48,17 @@ export default function GitOpsAgentDetailPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
-                {rec.name}
-              </Title>
-              <FavoriteButton name={rec.name} path={gitopsDetailPath("agents", rec.ns, rec.name)} />
-            </Flex>
-            <Flex gap={{ default: "gapSm" }}>
+            <Title headingLevel="h1" size="2xl">
+              {rec.name}
+            </Title>
+            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
               {rec.connection === "Disconnected" ? (
                 <Button variant="primary" onClick={() => setConnectOpen(true)}>
                   Reconnect agent
                 </Button>
               ) : null}
               <GitOpsEditDeleteMenu kind="Agent" name={rec.name} variant="secondary" />
+              <FavoriteButton name={rec.name} path={gitopsDetailPath("agents", rec.ns, rec.name)} />
             </Flex>
           </Flex>
 

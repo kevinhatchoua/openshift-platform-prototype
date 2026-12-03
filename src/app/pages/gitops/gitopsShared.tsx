@@ -118,8 +118,8 @@ export function GitOpsDetailPageHeader({
         <GitOpsTechPreviewBadge />
       </Flex>
       <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
-        <FavoriteButton name={name} path={href} />
         <GitOpsEditDeleteMenu kind={menuKind} name={name} variant="secondary" agenticOnSelect={agenticOnSelect} />
+        <FavoriteButton name={name} path={href} />
       </Flex>
     </Flex>
   );

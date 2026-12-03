@@ -94,11 +94,13 @@ export default function NncpDetailPage() {
               <Title headingLevel="h1" size="2xl">
                 {nncp.name}
               </Title>
+            </Flex>
+            <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
+              <Link to={topologyPath} className="pf-v6-c-button pf-m-link">
+                View in Topology
+              </Link>
               <FavoriteButton name={nncp.name} path={detailPath} />
             </Flex>
-            <Link to={topologyPath} className="pf-v6-c-button pf-m-link">
-              View in Topology
-            </Link>
           </Flex>
 
           <Tabs

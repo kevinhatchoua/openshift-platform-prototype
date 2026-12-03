@@ -229,13 +229,13 @@ export default function BuildsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 Builds
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton icon={<PlayCircleIcon />}>Create Build</PrototypeCreateButton>
               <FavoriteButton name="Builds" path="/builds" />
             </Flex>
-            <PrototypeCreateButton icon={<PlayCircleIcon />}>Create Build</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

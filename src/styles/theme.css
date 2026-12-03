@@ -2141,6 +2141,16 @@ html .ocs-console-page.pf-v6-c-page {
   padding-block-end: var(--ocs-app-page-pad-b);
 }
 
+/* Page header: primary title left; actions and favorite (rightmost) on the right. */
+.ocs-page-title-bar {
+  width: 100%;
+}
+
+.ocs-page-title-bar__actions {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
 /* OCP namespace bar: sits above breadcrumbs on every console page. */
 .ocs-ocp-namespace-bar-strip {
   flex-shrink: 0;

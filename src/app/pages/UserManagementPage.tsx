@@ -180,13 +180,13 @@ export default function UserManagementPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 User Management
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create User</PrototypeCreateButton>
               <FavoriteButton name="User Management" path="/user-management" />
             </Flex>
-            <PrototypeCreateButton>Create User</PrototypeCreateButton>
           </Flex>
 
           {impersonatedUser ? (

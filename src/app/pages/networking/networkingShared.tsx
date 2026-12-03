@@ -9,7 +9,7 @@ import {
 import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import ExternalLinkAltIcon from "@patternfly/react-icons/dist/esm/icons/external-link-alt-icon";
 import Breadcrumbs from "../../components/Breadcrumbs";
-import FavoriteButton from "../../components/FavoriteButton";
+import PageTitleBar from "../../components/PageTitleBar";
 
 export const NETWORKING_CRUMB = { label: "Networking", path: "/networking" };
 
@@ -50,19 +50,12 @@ export function NetworkingPageShell({
           ]}
         >
           <Flex direction={{ default: "column" }} gap={{ default: "gapLg" }} flexWrap={{ default: "nowrap" }}>
-            <Flex
-              alignItems={{ default: "alignItemsCenter" }}
-              justifyContent={{ default: "justifyContentSpaceBetween" }}
-              flexWrap={{ default: "wrap" }}
-              gap={{ default: "gapMd" }}
-            >
-              <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-                <Title headingLevel="h1" size="2xl">
-                  {title}
-                </Title>
-                <FavoriteButton name={title} path={path} />
-              </Flex>
-              {createButton ??
+            <PageTitleBar
+              title={title}
+              favoriteName={title}
+              favoritePath={path}
+              actions={
+                createButton ??
                 (createLabel && createTo ? (
                   <Button variant="primary" component={Link} to={createTo}>
                     {createLabel}
@@ -71,8 +64,9 @@ export function NetworkingPageShell({
                   <Button variant="primary" onClick={onCreate}>
                     {createLabel}
                   </Button>
-                ) : null)}
-            </Flex>
+                ) : null)
+              }
+            />
             {extraHeader}
             {children}
           </Flex>

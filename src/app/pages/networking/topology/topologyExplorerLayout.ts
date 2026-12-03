@@ -5,6 +5,7 @@ export type TopologyExplorerLayoutState = {
   collapseRepeats: boolean;
   collapsedTierSections: string[];
   expandedAggregates: string[];
+  networkColumnOrder: string[];
 };
 
 function asStringArray(value: unknown): string[] {
@@ -24,6 +25,7 @@ function readRaw(): TopologyExplorerLayoutState | null {
       collapseRepeats: record.collapseRepeats !== false,
       collapsedTierSections: asStringArray(record.collapsedTierSections),
       expandedAggregates: asStringArray(record.expandedAggregates),
+      networkColumnOrder: asStringArray(record.networkColumnOrder),
     };
   } catch {
     return null;
@@ -55,4 +57,8 @@ export function initialExpandedAggregates(): Set<string> {
 export function initialCollapsedTierSections(): Set<string> {
   const stored = readRaw()?.collapsedTierSections;
   return new Set(stored ?? []);
+}
+
+export function initialNetworkColumnOrder(): string[] {
+  return readRaw()?.networkColumnOrder ?? [];
 }

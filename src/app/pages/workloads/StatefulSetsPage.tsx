@@ -140,13 +140,13 @@ export default function StatefulSetsPage() {
             flexWrap={{ default: "wrap" }}
             gap={{ default: "gapMd" }}
           >
-            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
-              <Title headingLevel="h1" size="2xl">
+            <Title headingLevel="h1" size="2xl">
                 StatefulSets
               </Title>
+            <Flex alignItems={{ default: "alignItemsCenter" }} gap={{ default: "gapSm" }}>
+<PrototypeCreateButton>Create StatefulSet</PrototypeCreateButton>
               <FavoriteButton name="StatefulSets" path="/workloads/statefulsets" />
             </Flex>
-            <PrototypeCreateButton>Create StatefulSet</PrototypeCreateButton>
           </Flex>
 
           <div className="ocs-pods-list__panel">

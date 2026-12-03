@@ -131,7 +131,6 @@ export default function UdnDetailPage() {
               <Title headingLevel="h1" size="2xl">
                 {udn.name}
               </Title>
-              <FavoriteButton name={udn.name} path={detailPath} />
             </Flex>
             <Flex gap={{ default: "gapSm" }} alignItems={{ default: "alignItemsCenter" }}>
               <Link to={topologyPath} className="pf-v6-c-button pf-m-link">
@@ -155,6 +154,7 @@ export default function UdnDetailPage() {
                   </DropdownItem>
                 </DropdownList>
               </Dropdown>
+              <FavoriteButton name={udn.name} path={detailPath} />
             </Flex>
           </Flex>
 
