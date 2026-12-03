@@ -1,4 +1,15 @@
-import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useNavigate } from "react-router";
 import {
   Alert,
@@ -74,6 +85,17 @@ import {
   sessionNetworkId,
   udnRecordToExplorerNetwork,
 } from "./topologySessionOverlay";
+import {
+  buildSessionNetworkAssets,
+  mergeCardsResolver,
+  type CardsForNetwork,
+} from "./topologyDynamicNetwork";
+import {
+  conditionStatusLabelColor,
+  networkColumnModifierClass,
+  networkKindLabelColor,
+} from "./networkKindVisual";
+import { logicalObjectConfigRows, physicalConfigRows } from "./topologyObjectConfig";
 
 function editorFromNetwork(network: Cnv1Network): TopologyEditorSession | null {
   if (network.kind === "UDN") {
@@ -196,8 +218,119 @@ function conditionsForNetwork(networkId: string) {
   return DEMO_CONDITIONS.filter((condition) => condition.networkId === networkId);
 }
 
-function errorTip(condition: DemoCondition) {
-  return `${condition.title}. ${condition.detail}`;
+function cardForCondition(condition: DemoCondition): Cnv1Card | null {
+  if (!condition.networkId || !condition.cardRole || !condition.nodeName) return null;
+  const template = cardsForNetwork(condition.networkId).find(
+    (card) => card.perNode && card.role === condition.cardRole
+  );
+  return template ? cardForNode(template, condition.nodeName) : null;
+}
+
+function editSessionForCondition(condition: DemoCondition): TopologyEditorSession | null {
+  if (condition.id !== "mtu-mismatch") return null;
+  return {
+    kind: "multi-network-policy",
+    mode: "edit",
+    initialName: "migrated-nsx-web",
+    initialNamespace: "tenant-a",
+  };
+}
+
+type ConditionActionApi = {
+  viewPorts: (condition: DemoCondition) => void;
+  review: ((condition: DemoCondition) => void) | null;
+};
+
+const ConditionActionsContext = createContext<ConditionActionApi>({
+  viewPorts: () => undefined,
+  review: null,
+});
+
+function ConditionActionButtons({
+  condition,
+  variant,
+}: {
+  condition: DemoCondition;
+  variant: "alert" | "tip";
+}) {
+  const { viewPorts, review } = useContext(ConditionActionsContext);
+  const ports = cardForCondition(condition);
+  const session = editSessionForCondition(condition);
+  const learnMore = (
+    <span className="ocs-topo-explorer__doc-link-label">
+      Learn more
+      <ExternalLinkAltIcon />
+    </span>
+  );
+  const learnMoreA11y = <span className="pf-v6-u-screen-reader"> (opens in a new tab)</span>;
+  if (variant === "alert") {
+    return (
+      <>
+        {ports && ports.portCount !== undefined ? (
+          <AlertActionLink onClick={() => viewPorts(condition)}>View ports</AlertActionLink>
+        ) : null}
+        {session && review ? (
+          <AlertActionLink onClick={() => review(condition)}>Review {condition.object}</AlertActionLink>
+        ) : null}
+        <AlertActionLink
+          className="ocs-topo-explorer__doc-link"
+          component="a"
+          href={condition.docHref}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {learnMore}
+          {learnMoreA11y}
+        </AlertActionLink>
+      </>
+    );
+  }
+  return (
+    <div className="ocs-topo-explorer__tip-actions" onMouseDown={(event) => event.preventDefault()}>
+      {ports && ports.portCount !== undefined ? (
+        <Button variant="link" isInline className="ocs-topo-explorer__tip-action" onClick={() => viewPorts(condition)}>
+          View ports
+        </Button>
+      ) : null}
+      {session && review ? (
+        <Button variant="link" isInline className="ocs-topo-explorer__tip-action" onClick={() => review(condition)}>
+          Review {condition.object}
+        </Button>
+      ) : null}
+      <Button
+        variant="link"
+        isInline
+        component="a"
+        href={condition.docHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ocs-topo-explorer__doc-link ocs-topo-explorer__tip-action"
+      >
+        {learnMore}
+        {learnMoreA11y}
+      </Button>
+    </div>
+  );
+}
+
+function ConditionTip({ condition, children }: { condition: DemoCondition; children: ReactElement }) {
+  return (
+    <Tooltip
+      isContentLeftAligned
+      maxWidth="22rem"
+      exitDelay={400}
+      content={
+        <div className="ocs-topo-explorer__tip">
+          <p className="ocs-topo-explorer__tip-title">{condition.title}</p>
+          <p>{condition.detail}</p>
+          <p>{condition.remedy}</p>
+          <ConditionActionButtons condition={condition} variant="tip" />
+        </div>
+      }
+    >
+      {children}
+    </Tooltip>
+  );
 }
 
 function conditionsForCard(card: Cnv1Card) {
@@ -235,40 +368,14 @@ function primaryCondition(conditions: DemoCondition[]) {
   return conditions.find((condition) => condition.severity === "danger") ?? conditions[0];
 }
 
-function ConditionAlert({
-  condition,
-  onViewPorts,
-  onEdit,
-}: {
-  condition: DemoCondition;
-  onViewPorts?: () => void;
-  onEdit?: () => void;
-}) {
+function ConditionAlert({ condition }: { condition: DemoCondition }) {
   return (
     <Alert
       isInline
       variant={condition.severity === "danger" ? "danger" : "warning"}
       title={condition.title}
       className="pf-v6-u-mb-md"
-      actionLinks={
-        <>
-          {onViewPorts ? <AlertActionLink onClick={onViewPorts}>View ports</AlertActionLink> : null}
-          {onEdit ? <AlertActionLink onClick={onEdit}>Review {condition.object}</AlertActionLink> : null}
-          <AlertActionLink
-            className="ocs-topo-explorer__doc-link"
-            component="a"
-            href={condition.docHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span className="ocs-topo-explorer__doc-link-label">
-              Learn more
-              <ExternalLinkAltIcon />
-            </span>
-            <span className="pf-v6-u-screen-reader"> (opens in a new tab)</span>
-          </AlertActionLink>
-        </>
-      }
+      actionLinks={<ConditionActionButtons condition={condition} variant="alert" />}
     >
       <p>{condition.detail}</p>
       <p className="pf-v6-u-mt-sm">{condition.remedy}</p>
@@ -289,12 +396,14 @@ function StatusGlyph({ severity, label }: { severity: "danger" | "warning"; labe
 function treeStatusLabel(label: string, condition?: DemoCondition) {
   if (!condition) return label;
   return (
-    <Tooltip content={errorTip(condition)}>
+    <ConditionTip condition={condition}>
       <span className="ocs-topo-explorer__tree-label">
         {label}
-        <StatusGlyph severity={condition.severity} label={condition.statusLabel} />
+        <Label isCompact color={conditionStatusLabelColor(condition.severity)}>
+          {condition.statusLabel}
+        </Label>
       </span>
-    </Tooltip>
+    </ConditionTip>
   );
 }
 
@@ -346,7 +455,7 @@ export default function TopologyExplorer({
   /** Run an action now, or after the open editor is closed. */
   guard?: (action: () => void) => void;
   onEditNetwork?: (session: TopologyEditorSession) => void;
-  /** UDN/CUDN created this session; shown on Networks tab, not on the cnv-1 ladder. */
+  /** UDN/CUDN created this session; ladder column uses illustrative OVN cards from topologyDynamicNetwork. */
   sessionOverlayNetworks?: UdnRecord[];
 }) {
   const navigate = useNavigate();
@@ -372,6 +481,13 @@ export default function TopologyExplorer({
   const [networkFilterOpen, setNetworkFilterOpen] = useState(false);
   const [nodeFilterOpen, setNodeFilterOpen] = useState(false);
   const [scopeTab, setScopeTab] = useState("logical");
+
+  useEffect(() => {
+    if (!drawer || drawer.type === "condition") return;
+    const id = drawer.type === "card" ? drawer.card.id : drawer.item.id;
+    const node = document.querySelector(`[data-topo-id="${CSS.escape(id)}"]`);
+    node?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [drawer]);
 
   const selectionType = selection.type;
   useEffect(() => {
@@ -399,6 +515,15 @@ export default function TopologyExplorer({
     sessionOverlayNetworks.forEach((record) => map.set(sessionNetworkId(record), record));
     return map;
   }, [sessionOverlayNetworks]);
+
+  const sessionNetworkAssets = useMemo(
+    () => buildSessionNetworkAssets(sessionOverlayNetworks),
+    [sessionOverlayNetworks]
+  );
+  const resolveCards = useMemo(
+    () => mergeCardsResolver(sessionNetworkAssets.cardsByNetworkId),
+    [sessionNetworkAssets.cardsByNetworkId]
+  );
 
   const resolveNetwork = useCallback(
     (id: string): Cnv1Network | undefined => {
@@ -454,11 +579,30 @@ export default function TopologyExplorer({
 
   const activeItems = useMemo(() => findTreeItems(treeData, activeIds), [treeData, activeIds]);
 
-  const visibleNetworks = CNV1_NETWORKS.filter((network) => {
-    if (activeNetworkId && network.id !== activeNetworkId) return false;
+  /** Ladder shows every network column unless the toolbar network filter scopes it. Tree network selection does not hide other columns. */
+  const ladderNetworks = catalogNetworks.filter((network) => {
     if (networkFilter !== "all" && network.id !== networkFilter) return false;
     return true;
   });
+
+  const sessionOverlayCountRef = useRef(sessionOverlayNetworks.length);
+  useEffect(() => {
+    if (sessionOverlayNetworks.length <= sessionOverlayCountRef.current) {
+      sessionOverlayCountRef.current = sessionOverlayNetworks.length;
+      return;
+    }
+    sessionOverlayCountRef.current = sessionOverlayNetworks.length;
+    const latest = sessionOverlayNetworks[sessionOverlayNetworks.length - 1];
+    const networkId = sessionNetworkId(latest);
+    setSelection({ type: "network", networkId });
+    setNetworkFilter("all");
+    setScopeTab("logical");
+    requestAnimationFrame(() => {
+      document
+        .querySelector(`[data-network-column="${networkId}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    });
+  }, [sessionOverlayNetworks]);
   const scopedNodeName = showNode ? selectedNodeName : nodeFilter !== "all" ? nodeFilter : null;
 
   const onTreeSelect = (_event: MouseEvent, item: TreeViewDataItem) => {
@@ -500,6 +644,13 @@ export default function TopologyExplorer({
 
   const openCard = (card: Cnv1Card) => {
     run(() => {
+      if (card.perNode) {
+        setExpandedAggregates((current) => {
+          const next = new Set(current);
+          next.add(aggregateKey(card.networkId, card.tier));
+          return next;
+        });
+      }
       setDrawer({ type: "card", card });
       setDrawerTab("overview");
     });
@@ -514,30 +665,50 @@ export default function TopologyExplorer({
 
   const openCondition = (condition: DemoCondition) => {
     run(() => {
-      if (condition.networkId && condition.cardRole && condition.nodeName) {
-        const template = cardsForNetwork(condition.networkId).find(
-          (card) => card.perNode && card.role === condition.cardRole
-        );
-        if (template) {
-          setSelection({ type: "cluster" });
-          setNetworkFilter("all");
-          setNodeFilter("all");
-          setScopeTab("logical");
-          setExpandedAggregates((current) => {
-            const next = new Set(current);
-            next.add(aggregateKey(condition.networkId!, template.tier));
-            return next;
-          });
-          setDrawer({ type: "card", card: cardForNode(template, condition.nodeName) });
-          setDrawerTab("overview");
-          return;
-        }
-      }
+      if (revealConditionCard(condition, "overview")) return;
       setSelection({ type: "cluster" });
       setScopeTab("logical");
       setDrawer({ type: "condition", condition });
       setDrawerTab("overview");
     });
+  };
+
+  const viewConditionPorts = (condition: DemoCondition) => {
+    run(() => {
+      revealConditionCard(condition, "ports");
+    });
+  };
+
+  const revealConditionCard = (condition: DemoCondition, tab: "overview" | "ports") => {
+    const card = cardForCondition(condition);
+    if (!card || !condition.networkId) return false;
+    const networkId = condition.networkId;
+    setExpandedAggregates((current) => {
+      const next = new Set(current);
+      next.add(aggregateKey(networkId, card.tier));
+      return next;
+    });
+    const onMatchingNode = selection.type === "node" && selection.nodeName === condition.nodeName;
+    const onMatchingNetwork = selection.type === "network" && selection.networkId === networkId;
+    const onCluster =
+      selection.type === "cluster" && (networkFilter === "all" || networkFilter === networkId);
+    if (onMatchingNode) {
+      setNodeTab("logical");
+    } else if (!onMatchingNetwork && !onCluster) {
+      setSelection({ type: "network", networkId });
+      setNetworkFilter("all");
+      setScopeTab("logical");
+    }
+    setDrawer({ type: "card", card });
+    setDrawerTab(tab);
+    return true;
+  };
+
+  const reviewCondition = (condition: DemoCondition) => {
+    const session = editSessionForCondition(condition);
+    if (!session || !onEditNetwork) return;
+    setDrawer(null);
+    run(() => onEditNetwork(session));
   };
 
   const heading =
@@ -549,7 +720,8 @@ export default function TopologyExplorer({
 
   const columns = (
     <NetworkColumns
-      networks={visibleNetworks}
+      networks={ladderNetworks}
+      focusedNetworkId={activeNetworkId}
       nodeName={scopedNodeName}
       collapseActive={collapseActive}
       expandedAggregates={expandedAggregates}
@@ -559,10 +731,17 @@ export default function TopologyExplorer({
       query={query.trim()}
       objectFilter={objectFilter}
       selectedCardId={drawer?.type === "card" ? drawer.card.id : null}
+      resolveCards={resolveCards}
     />
   );
 
   return (
+    <ConditionActionsContext.Provider
+      value={{
+        viewPorts: viewConditionPorts,
+        review: onEditNetwork ? reviewCondition : null,
+      }}
+    >
     <div className="ocs-topo-explorer">
       <aside className="ocs-topo-explorer__tree" aria-label="Cluster, networks, and nodes">
         <TreeView hasGuides hasSelectableNodes data={treeData} activeItems={activeItems} onSelect={onTreeSelect} />
@@ -707,6 +886,9 @@ export default function TopologyExplorer({
                       onClose={() => setDrawer(null)}
                       onOpenCard={openCard}
                       onOpenPhysical={openPhysical}
+                      resolveCards={resolveCards}
+                      resolveNetwork={resolveNetwork}
+                      sessionRecordByNetworkId={sessionRecordByNetworkId}
                       onEditNetwork={
                         onEditNetwork
                           ? (session) => {
@@ -735,6 +917,7 @@ export default function TopologyExplorer({
                     selectedPhysicalId={drawer?.type === "physical" ? drawer.item.id : null}
                     query={query.trim()}
                     logical={columns}
+                    sessionPhysicalNetworks={sessionNetworkAssets.networks}
                   />
                 ) : (
                   <Tabs
@@ -780,6 +963,8 @@ export default function TopologyExplorer({
                         <NetworkDetails
                           networkId={activeNetworkId}
                           sessionRecord={sessionRecordByNetworkId.get(activeNetworkId)}
+                          resolveNetwork={resolveNetwork}
+                          resolveCards={resolveCards}
                           onEditNetwork={
                             onEditNetwork ? (session) => run(() => onEditNetwork(session)) : undefined
                           }
@@ -789,7 +974,7 @@ export default function TopologyExplorer({
                     ) : null}
                     {selection.type === "network" && activeNetworkId ? (
                       <Tab eventKey="placement" title={<TabTitleText>Placement</TabTitleText>}>
-                        <PlacementTable networkId={activeNetworkId} />
+                        <PlacementTable networkId={activeNetworkId} resolveNetwork={resolveNetwork} />
                       </Tab>
                     ) : null}
                   </Tabs>
@@ -800,6 +985,7 @@ export default function TopologyExplorer({
         </div>
       </div>
     </div>
+    </ConditionActionsContext.Provider>
   );
 }
 
@@ -812,6 +998,7 @@ function NodeView({
   selectedPhysicalId,
   query,
   logical,
+  sessionPhysicalNetworks = [],
 }: {
   nodeName: string;
   nodeTab: string;
@@ -821,10 +1008,11 @@ function NodeView({
   selectedPhysicalId: string | null;
   query: string;
   logical: ReactNode;
+  sessionPhysicalNetworks?: Cnv1Network[];
 }) {
   const nodeConditions = conditionsForNode(nodeName);
   const needle = query.toLowerCase();
-  const items = physicalItemsForNode(nodeName).filter((item) => {
+  const items = physicalItemsForNode(nodeName, sessionPhysicalNetworks).filter((item) => {
     if (!needle) return true;
     return `${item.label} ${item.detail} ${item.configuredBy} ${item.nodeName}`.toLowerCase().includes(needle);
   });
@@ -874,6 +1062,7 @@ function NodeView({
 
 function NetworkColumns({
   networks,
+  focusedNetworkId,
   nodeName,
   collapseActive,
   expandedAggregates,
@@ -883,8 +1072,10 @@ function NetworkColumns({
   query,
   objectFilter,
   selectedCardId,
+  resolveCards,
 }: {
   networks: Cnv1Network[];
+  focusedNetworkId: string | null;
   nodeName: string | null;
   collapseActive: boolean;
   expandedAggregates: Set<string>;
@@ -894,9 +1085,10 @@ function NetworkColumns({
   query: string;
   objectFilter: ObjectFilter;
   selectedCardId: string | null;
+  resolveCards: CardsForNetwork;
 }) {
   const anyVisible = networks.some((network) =>
-    columnHasMatch(network.id, nodeName, collapseActive, expandedAggregates, query, objectFilter)
+    columnHasMatch(network.id, nodeName, collapseActive, expandedAggregates, query, objectFilter, resolveCards)
   );
   if (!anyVisible) {
     return <p className="ocs-topo-explorer__empty">No objects match.</p>;
@@ -907,6 +1099,7 @@ function NetworkColumns({
         <NetworkColumn
           key={network.id}
           network={network}
+          focused={focusedNetworkId === network.id}
           nodeName={nodeName}
           collapseActive={collapseActive}
           expandedAggregates={expandedAggregates}
@@ -916,6 +1109,7 @@ function NetworkColumns({
           query={query}
           objectFilter={objectFilter}
           selectedCardId={selectedCardId}
+          resolveCards={resolveCards}
         />
       ))}
     </div>
@@ -928,10 +1122,12 @@ function columnHasMatch(
   collapseActive: boolean,
   expandedAggregates: Set<string>,
   query: string,
-  objectFilter: ObjectFilter
+  objectFilter: ObjectFilter,
+  resolveCards: CardsForNetwork
 ): boolean {
   return CNV1_TIERS.some((tier) =>
-    cardsInCell(networkId, tier.id, nodeName, collapseActive, expandedAggregates, query, objectFilter).visible
+    cardsInCell(networkId, tier.id, nodeName, collapseActive, expandedAggregates, query, objectFilter, resolveCards)
+      .visible
   );
 }
 
@@ -942,9 +1138,10 @@ function cardsInCell(
   collapseActive: boolean,
   expandedAggregates: Set<string>,
   query: string,
-  objectFilter: ObjectFilter
+  objectFilter: ObjectFilter,
+  resolveCards: CardsForNetwork
 ): { chip: Cnv1Card | null; cards: Cnv1Card[]; visible: boolean } {
-  const templates = cardsForNetwork(networkId).filter((card) => card.tier === tierId);
+  const templates = resolveCards(networkId).filter((card) => card.tier === tierId);
   const shared = templates.filter((card) => !card.perNode).filter((card) => cardMatches(card, query, objectFilter));
   const perNode = templates.filter((card) => card.perNode);
   const key = aggregateKey(networkId, tierId);
@@ -967,6 +1164,7 @@ function cardsInCell(
 
 function NetworkColumn({
   network,
+  focused,
   nodeName,
   collapseActive,
   expandedAggregates,
@@ -976,8 +1174,10 @@ function NetworkColumn({
   query,
   objectFilter,
   selectedCardId,
+  resolveCards,
 }: {
   network: Cnv1Network;
+  focused?: boolean;
   nodeName: string | null;
   collapseActive: boolean;
   expandedAggregates: Set<string>;
@@ -987,37 +1187,53 @@ function NetworkColumn({
   query: string;
   objectFilter: ObjectFilter;
   selectedCardId: string | null;
+  resolveCards: CardsForNetwork;
 }) {
   const session = editorFromNetwork(network);
   const networkCondition = primaryCondition(conditionsForNetwork(network.id));
   const cells = CNV1_TIERS.map((tier) => ({
     tier,
-    cell: cardsInCell(network.id, tier.id, nodeName, collapseActive, expandedAggregates, query, objectFilter),
+    cell: cardsInCell(
+      network.id,
+      tier.id,
+      nodeName,
+      collapseActive,
+      expandedAggregates,
+      query,
+      objectFilter,
+      resolveCards
+    ),
   })).filter((entry) => entry.cell.visible);
   if (cells.length === 0) return null;
   return (
-    <section className={`ocs-topo-explorer__column ocs-topo-explorer__column--${network.kind.toLowerCase()}`}>
+    <section
+      data-network-column={network.id}
+      className={`ocs-topo-explorer__column ${networkColumnModifierClass(network.kind)}${focused ? " ocs-topo-explorer__column--focused" : ""}`}
+    >
       <header className="ocs-topo-explorer__column-head">
-        <span className="ocs-topo-explorer__tree-label">
-          {network.label}
-          {networkCondition ? (
-            <Tooltip content={errorTip(networkCondition)}>
-              <span>
-                <StatusGlyph severity={networkCondition.severity} label={networkCondition.statusLabel} />
-              </span>
-            </Tooltip>
+        <span className="ocs-topo-explorer__column-title">
+          <span className="ocs-topo-explorer__tree-label">
+            {network.label}
+            {networkCondition ? (
+              <ConditionTip condition={networkCondition}>
+                <Label isCompact color={conditionStatusLabelColor(networkCondition.severity)}>
+                  {networkCondition.statusLabel}
+                </Label>
+              </ConditionTip>
+            ) : null}
+          </span>
+          {onEditNetwork && session ? (
+            <EditPencil label={`Edit ${network.label}`} onEdit={() => onEditNetwork(session)} />
           ) : null}
         </span>
-        <Label isCompact color={network.kind === "UDN" ? "teal" : network.kind === "CUDN" ? "purple" : "grey"}>
+        <Label isCompact color={networkKindLabelColor(network.kind)}>
           {network.kind === "default" ? network.topology : `${network.kind} · ${network.topology}`}
         </Label>
-        {onEditNetwork && session ? (
-          <EditPencil label={`Edit ${network.label}`} onEdit={() => onEditNetwork(session)} />
-        ) : null}
         {network.namespace ? <span className="ocs-topo-explorer__ns">{network.namespace}</span> : null}
       </header>
       {cells.map(({ tier, cell }) => (
         <div key={tier.id} className="ocs-topo-explorer__column-tier">
+          <h3 className="ocs-topo-explorer__tier-title">{tier.label}</h3>
           {cell.chip ? (
             <AggregateChip
               count={CNV1_SCALE_NODE_COUNT}
@@ -1069,7 +1285,7 @@ function AggregateChip({
     </button>
   );
   if (!flagged) return chip;
-  return <Tooltip content={errorTip(flagged)}>{chip}</Tooltip>;
+  return <ConditionTip condition={flagged}>{chip}</ConditionTip>;
 }
 
 function CardButton({
@@ -1085,6 +1301,7 @@ function CardButton({
   const cardButton = (
     <button
       type="button"
+      data-topo-id={card.id}
       className={`ocs-topo-explorer__card${selected ? " ocs-topo-explorer__card--selected" : ""}${flagged ? ` ocs-topo-explorer__card--${flagged.severity}` : ""}`}
       onClick={() => onOpen(card)}
     >
@@ -1101,7 +1318,7 @@ function CardButton({
     </button>
   );
   if (!flagged) return cardButton;
-  return <Tooltip content={errorTip(flagged)}>{cardButton}</Tooltip>;
+  return <ConditionTip condition={flagged}>{cardButton}</ConditionTip>;
 }
 
 function DetailDrawer({
@@ -1112,6 +1329,9 @@ function DetailDrawer({
   onOpenCard,
   onOpenPhysical,
   onEditNetwork,
+  resolveCards,
+  resolveNetwork,
+  sessionRecordByNetworkId,
 }: {
   drawer: ExplorerDrawer;
   tab: string;
@@ -1120,18 +1340,30 @@ function DetailDrawer({
   onOpenCard: (card: Cnv1Card) => void;
   onOpenPhysical: (item: Cnv1PhysicalItem) => void;
   onEditNetwork?: (session: TopologyEditorSession) => void;
+  resolveCards: CardsForNetwork;
+  resolveNetwork: (id: string) => Cnv1Network | undefined;
+  sessionRecordByNetworkId: Map<string, UdnRecord>;
 }) {
   const title =
     drawer.type === "card"
+      ? drawer.card.label
+      : drawer.type === "physical"
+        ? drawer.item.label
+        : drawer.condition.object;
+  const subtitle =
+    drawer.type === "card"
       ? readableRole(drawer.card)
       : drawer.type === "physical"
-        ? `${drawer.item.kind} ${drawer.item.label}`
+        ? `${drawer.item.kind} · ${drawer.item.nodeName}`
         : drawer.condition.title;
-  const subtitle =
-    drawer.type === "card" ? drawer.card.label : drawer.type === "physical" ? drawer.item.nodeName : drawer.condition.object;
   const relationships =
     drawer.type === "card" ? (
-      <CardRelationships card={drawer.card} onOpenCard={onOpenCard} />
+      <CardRelationships
+        card={drawer.card}
+        onOpenCard={onOpenCard}
+        resolveCards={resolveCards}
+        resolveNetwork={resolveNetwork}
+      />
     ) : drawer.type === "physical" ? (
       <PhysicalRelationships item={drawer.item} onOpenPhysical={onOpenPhysical} />
     ) : null;
@@ -1152,11 +1384,7 @@ function DetailDrawer({
         <Tabs activeKey={tab} onSelect={(_event, key) => onTabChange(String(key))} aria-label="Object details">
           <Tab eventKey="overview" title={<TabTitleText>Overview</TabTitleText>}>
             {drawer.type === "card" ? (
-              <CardOverview
-                card={drawer.card}
-                onEditNetwork={onEditNetwork}
-                onViewPorts={drawer.card.portCount !== undefined ? () => onTabChange("ports") : undefined}
-              />
+              <CardOverview card={drawer.card} onEditNetwork={onEditNetwork} />
             ) : drawer.type === "physical" ? (
               <PhysicalOverview item={drawer.item} />
             ) : (
@@ -1198,10 +1426,22 @@ function DetailDrawer({
           {drawer.type === "condition" ? null : (
             <Tab eventKey="config" title={<TabTitleText>Config</TabTitleText>}>
               {drawer.type === "card" ? (
-                <CardConfig card={drawer.card} onEditNetwork={onEditNetwork} />
-              ) : (
-                <p className="ocs-topo-explorer__drawer-body">Configured by {drawer.item.configuredBy}</p>
-              )}
+                <CardConfig
+                  card={drawer.card}
+                  onEditNetwork={onEditNetwork}
+                  resolveNetwork={resolveNetwork}
+                  sessionRecord={sessionRecordByNetworkId.get(drawer.card.networkId)}
+                />
+              ) : drawer.type === "physical" ? (
+                <PhysicalConfig
+                  item={drawer.item}
+                  resolveNetwork={resolveNetwork}
+                  sessionRecord={
+                    drawer.item.networkId ? sessionRecordByNetworkId.get(drawer.item.networkId) : undefined
+                  }
+                  onEditNetwork={onEditNetwork}
+                />
+              ) : null}
             </Tab>
           )}
         </Tabs>
@@ -1213,18 +1453,16 @@ function DetailDrawer({
 function CardOverview({
   card,
   onEditNetwork,
-  onViewPorts,
 }: {
   card: Cnv1Card;
   onEditNetwork?: (session: TopologyEditorSession) => void;
-  onViewPorts?: () => void;
 }) {
   const network = networkById(card.networkId);
   const session = network ? editorFromNetwork(network) : null;
   const flagged = primaryCondition(conditionsForCard(card));
   return (
     <div className="ocs-topo-explorer__drawer-body">
-      {flagged ? <ConditionAlert condition={flagged} onViewPorts={onViewPorts} /> : null}
+      {flagged ? <ConditionAlert condition={flagged} /> : null}
       <DescriptionList isCompact>
         <DescriptionListGroup>
           <DescriptionListTerm>Role</DescriptionListTerm>
@@ -1289,6 +1527,7 @@ function PhysicalCard({
   const button = (
     <button
       type="button"
+      data-topo-id={item.id}
       className={`ocs-topo-explorer__card${selected ? " ocs-topo-explorer__card--selected" : ""}${flagged ? ` ocs-topo-explorer__card--${flagged.severity}` : ""}`}
       onClick={() => onOpen(item)}
     >
@@ -1300,7 +1539,7 @@ function PhysicalCard({
     </button>
   );
   if (!flagged) return button;
-  return <Tooltip content={errorTip(flagged)}>{button}</Tooltip>;
+  return <ConditionTip condition={flagged}>{button}</ConditionTip>;
 }
 
 function PhysicalOverview({ item }: { item: Cnv1PhysicalItem }) {
@@ -1367,10 +1606,10 @@ function placeLine(selected: Cnv1Card, other: Cnv1Card): string {
   return "Beside this object, on the same part of the path.";
 }
 
-function pathForCard(card: Cnv1Card): Cnv1Card[] {
+function pathForCard(card: Cnv1Card, resolveCards: CardsForNetwork): Cnv1Card[] {
   const templateId = card.id.replace(/@.+$/, "");
   return CNV1_TIERS.flatMap((tier) =>
-    cardsForNetwork(card.networkId)
+    resolveCards(card.networkId)
       .filter((other) => other.tier === tier.id)
       .map((other) => {
         const presented = other.perNode && card.nodeName ? cardForNode(other, card.nodeName) : other;
@@ -1380,10 +1619,20 @@ function pathForCard(card: Cnv1Card): Cnv1Card[] {
   );
 }
 
-function CardRelationships({ card, onOpenCard }: { card: Cnv1Card; onOpenCard: (card: Cnv1Card) => void }) {
-  const network = networkById(card.networkId);
+function CardRelationships({
+  card,
+  onOpenCard,
+  resolveCards,
+  resolveNetwork,
+}: {
+  card: Cnv1Card;
+  onOpenCard: (card: Cnv1Card) => void;
+  resolveCards: CardsForNetwork;
+  resolveNetwork: (id: string) => Cnv1Network | undefined;
+}) {
+  const network = resolveNetwork(card.networkId);
   const networkLabel = network?.label ?? "this network";
-  const path = pathForCard(card);
+  const path = pathForCard(card, resolveCards);
   if (path.length <= 1) {
     return (
       <p className="ocs-topo-explorer__drawer-body">
@@ -1535,10 +1784,7 @@ function ConditionOverview({
       : null;
   return (
     <div className="ocs-topo-explorer__drawer-body">
-      <ConditionAlert
-        condition={condition}
-        onEdit={onEditNetwork && session ? () => onEditNetwork(session) : undefined}
-      />
+      <ConditionAlert condition={condition} />
       <DescriptionList isCompact>
         <DescriptionListGroup>
           <DescriptionListTerm>
@@ -1646,28 +1892,20 @@ function NetworkDetails({
   sessionRecord,
   onEditNetwork,
   onOpenList,
+  resolveNetwork,
+  resolveCards,
 }: {
   networkId: string;
   sessionRecord?: UdnRecord;
   onEditNetwork?: (session: TopologyEditorSession) => void;
   onOpenList?: (record: UdnRecord) => void;
+  resolveNetwork: (id: string) => Cnv1Network | undefined;
+  resolveCards: CardsForNetwork;
 }) {
-  const network = sessionRecord ? udnRecordToExplorerNetwork(sessionRecord) : networkById(networkId);
+  const network = resolveNetwork(networkId);
   if (!network) return null;
-  if (sessionRecord) {
-    return (
-      <div className="ocs-topo-explorer__note">
-        <p className="ocs-topo-explorer__empty">
-          This {sessionRecord.kind} was created in this browser session. It is not part of the cnv-1 logical snapshot.
-        </p>
-        <Button variant="primary" onClick={() => onOpenList?.(sessionRecord)}>
-          Open in UserDefinedNetworks
-        </Button>
-      </div>
-    );
-  }
   const session = editorFromNetwork(network);
-  const cards = cardsForNetwork(network.id);
+  const cards = resolveCards(network.id);
   return (
     <div className="ocs-topo-explorer__note">
       <DescriptionList isCompact>
@@ -1696,18 +1934,44 @@ function NetworkDetails({
           <DescriptionListTerm>Objects on the graph</DescriptionListTerm>
           <DescriptionListDescription>{cards.map((card) => card.role).join(", ")}</DescriptionListDescription>
         </DescriptionListGroup>
+        {sessionRecord ? (
+          <DescriptionListGroup>
+            <DescriptionListTerm>Source</DescriptionListTerm>
+            <DescriptionListDescription>
+              Created in this browser session. The ladder column uses illustrative OVN object names, not the cnv-1
+              capture.
+            </DescriptionListDescription>
+          </DescriptionListGroup>
+        ) : null}
       </DescriptionList>
+      {sessionRecord ? (
+        <Button className="pf-v6-u-mt-md" variant="primary" onClick={() => onOpenList?.(sessionRecord)}>
+          Open in UserDefinedNetworks
+        </Button>
+      ) : null}
     </div>
   );
 }
 
-function PlacementTable({ networkId }: { networkId: string }) {
-  const network = networkById(networkId);
+function PlacementTable({
+  networkId,
+  resolveNetwork,
+}: {
+  networkId: string;
+  resolveNetwork: (id: string) => Cnv1Network | undefined;
+}) {
+  const network = resolveNetwork(networkId);
   if (!network) return null;
+  const sessionCreated = isSessionNetworkId(networkId);
   const localnet = network.topology === "Localnet";
   return (
     <div className="ocs-topo-explorer__note">
-      {localnet ? (
+      {sessionCreated ? (
+        <p className="ocs-topo-explorer__empty">
+          Placement for networks created this session is illustrative. All nodes reuse the collapsed ladder shape until
+          you assign placement in a future release.
+        </p>
+      ) : localnet ? (
         <p className="ocs-topo-explorer__empty">
           {network.label} has a cluster-wide localnet switch in the snapshot. Which nodes have a bridge mapping is not
           captured, so this table does not mark nodes as unwired.
@@ -1742,38 +2006,80 @@ function PlacementTable({ networkId }: { networkId: string }) {
 function CardConfig({
   card,
   onEditNetwork,
+  resolveNetwork,
+  sessionRecord,
 }: {
   card: Cnv1Card;
   onEditNetwork?: (session: TopologyEditorSession) => void;
+  resolveNetwork: (id: string) => Cnv1Network | undefined;
+  sessionRecord?: UdnRecord;
 }) {
-  const network = networkById(card.networkId);
+  const network = resolveNetwork(card.networkId);
+  const session = network ? editorFromNetwork(network) : null;
+  const rows = logicalObjectConfigRows(card, network, sessionRecord);
+  return (
+    <div className="ocs-topo-explorer__drawer-body">
+      <DescriptionList isCompact>
+        {rows.map((row) => (
+          <DescriptionListGroup key={row.term}>
+            <DescriptionListTerm>
+              {row.term === "Kubernetes owner" ? (
+                <span className="ocs-topo-explorer__term">
+                  {row.term}
+                  {onEditNetwork && session ? (
+                    <EditPencil label={`Edit ${network?.label ?? "network"}`} onEdit={() => onEditNetwork(session)} />
+                  ) : null}
+                </span>
+              ) : (
+                row.term
+              )}
+            </DescriptionListTerm>
+            <DescriptionListDescription>{row.description}</DescriptionListDescription>
+          </DescriptionListGroup>
+        ))}
+        {card.addresses?.length ? (
+          <DescriptionListGroup>
+            <DescriptionListTerm>Gateway addresses</DescriptionListTerm>
+            <DescriptionListDescription>{card.addresses.join(", ")}</DescriptionListDescription>
+          </DescriptionListGroup>
+        ) : null}
+      </DescriptionList>
+    </div>
+  );
+}
+
+function PhysicalConfig({
+  item,
+  resolveNetwork,
+  sessionRecord,
+  onEditNetwork,
+}: {
+  item: Cnv1PhysicalItem;
+  resolveNetwork: (id: string) => Cnv1Network | undefined;
+  sessionRecord?: UdnRecord;
+  onEditNetwork?: (session: TopologyEditorSession) => void;
+}) {
+  const network = item.networkId ? resolveNetwork(item.networkId) : undefined;
+  const rows = physicalConfigRows(item, network, sessionRecord);
   const session = network ? editorFromNetwork(network) : null;
   return (
     <div className="ocs-topo-explorer__drawer-body">
       <DescriptionList isCompact>
-        <DescriptionListGroup>
-          <DescriptionListTerm>Scope</DescriptionListTerm>
-          <DescriptionListDescription>{card.perNode ? "One per node" : "Shared across nodes"}</DescriptionListDescription>
-        </DescriptionListGroup>
-        <DescriptionListGroup>
-          <DescriptionListTerm>
-            <span className="ocs-topo-explorer__term">
-              Network topology
-              {onEditNetwork && session ? (
-                <EditPencil label={`Edit ${network?.label ?? "network"}`} onEdit={() => onEditNetwork(session)} />
-              ) : null}
-            </span>
-          </DescriptionListTerm>
-          <DescriptionListDescription>
-            {network ? `${network.kind} · ${network.topology}` : card.networkId}
-          </DescriptionListDescription>
-        </DescriptionListGroup>
-        {card.addresses?.length ? (
-          <DescriptionListGroup>
-            <DescriptionListTerm>Addresses</DescriptionListTerm>
-            <DescriptionListDescription>{card.addresses.join(", ")}</DescriptionListDescription>
+        {rows.map((row) => (
+          <DescriptionListGroup key={row.term}>
+            <DescriptionListTerm>
+              {row.term === "Kubernetes owner" && onEditNetwork && session ? (
+                <span className="ocs-topo-explorer__term">
+                  {row.term}
+                  <EditPencil label={`Edit ${network?.label ?? "network"}`} onEdit={() => onEditNetwork(session)} />
+                </span>
+              ) : (
+                row.term
+              )}
+            </DescriptionListTerm>
+            <DescriptionListDescription>{row.description}</DescriptionListDescription>
           </DescriptionListGroup>
-        ) : null}
+        ))}
       </DescriptionList>
     </div>
   );

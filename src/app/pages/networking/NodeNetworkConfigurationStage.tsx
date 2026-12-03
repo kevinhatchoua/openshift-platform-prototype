@@ -157,7 +157,12 @@ export default function NodeNetworkConfigurationStage({
 
   const appendSessionOverlay = useCallback((record: UdnRecord) => {
     setSessionOverlayNetworks((current) => {
-      if (current.some((row) => row.name === record.name && row.kind === record.kind)) return current;
+      const index = current.findIndex((row) => row.name === record.name && row.kind === record.kind);
+      if (index >= 0) {
+        const next = [...current];
+        next[index] = record;
+        return next;
+      }
       return [...current, record];
     });
   }, []);

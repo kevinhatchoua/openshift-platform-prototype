@@ -78,12 +78,21 @@
   background: var(--pf-t--global--background--color--secondary--default, #f2f2f2);
 }
 
-.ocs-topo-explorer__column--cudn {
-  border-top-color: var(--pf-t--global--icon--color--status--custom, #8476d1);
+/* Column top border matches PatternFly compact Label fill (see networkKindVisual.ts). */
+.ocs-topo-explorer__column.ocs-topo-explorer__column--default {
+  border-top-color: #6a6e73;
 }
 
-.ocs-topo-explorer__column--udn {
-  border-top-color: var(--pf-t--global--color--brand--default, #0066cc);
+.ocs-topo-explorer__column.ocs-topo-explorer__column--cudn {
+  border-top-color: #8476d1;
+}
+
+.ocs-topo-explorer__column.ocs-topo-explorer__column--udn {
+  border-top-color: #009596;
+}
+
+.ocs-topo-explorer__column--focused {
+  box-shadow: inset 0 0 0 2px var(--pf-t--global--border--color--brand--default);
 }
 
 .ocs-topo-explorer__column-head,
@@ -95,6 +104,54 @@
   margin: 0;
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.ocs-topo-explorer__ai-capabilities {
+  margin: 0.5rem 0 0.75rem;
+  padding: var(--pf-t--global--spacer--sm);
+  border: 1px solid var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--small);
+  background: var(--pf-t--global--background--color--secondary--default);
+}
+
+.ocs-topo-explorer__ai-capabilities-title {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--xs);
+  margin: 0 0 var(--pf-t--global--spacer--xs);
+  font-size: var(--pf-t--global--font--size--xs);
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+  color: var(--pf-t--global--text--color--subtle);
+  text-transform: none;
+}
+
+.ocs-topo-explorer__ai-capabilities-lead {
+  margin: 0 0 var(--pf-t--global--spacer--xs);
+  font-size: var(--pf-t--global--font--size--body--sm);
+  line-height: 1.45;
+  color: var(--pf-t--global--text--color--regular);
+}
+
+.ocs-topo-explorer__ai-capabilities-list {
+  margin: 0 0 var(--pf-t--global--spacer--xs);
+  padding-left: 1.125rem;
+  font-size: var(--pf-t--global--font--size--body--sm);
+  line-height: 1.45;
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.ocs-topo-explorer__ai-capabilities-footer {
+  margin: 0;
+  font-size: var(--pf-t--global--font--size--body--sm);
+  line-height: 1.45;
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.ocs-topo-explorer__tier-title {
+  margin: 0;
+  font-size: var(--pf-t--global--font--size--body--sm);
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+  color: var(--pf-t--global--text--color--subtle);
 }
 
 .ocs-topo-explorer__column-tier {
@@ -223,6 +280,8 @@
 
 .ocs-topo-explorer__card--selected {
   border-color: var(--pf-t--global--border--color--clicked, #0066cc);
+  outline: 2px solid var(--pf-t--global--border--color--clicked, #0066cc);
+  outline-offset: 1px;
 }
 
 .pf-v6-c-alert .ocs-topo-explorer__doc-link {
@@ -244,6 +303,42 @@
   flex: 0 0 auto;
 }
 
+.ocs-topo-explorer__tip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  text-align: start;
+}
+
+.ocs-topo-explorer__tip p {
+  margin: 0;
+}
+
+.ocs-topo-explorer__tip-title {
+  font-weight: 700;
+}
+
+.ocs-topo-explorer__tip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.pf-v6-c-tooltip .ocs-topo-explorer__tip-action.pf-v6-c-button {
+  color: var(--pf-t--global--text--color--inverse, #fff);
+  text-decoration: underline;
+}
+
+.pf-v6-c-tooltip .ocs-topo-explorer__doc-link {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  white-space: nowrap;
+}
+
 .ocs-topo-explorer__status {
   display: inline-flex;
   align-items: center;
@@ -258,6 +353,18 @@
 
 .ocs-topo-explorer__status--warning {
   color: var(--pf-t--global--icon--color--status--warning--default, #f0ab00);
+}
+
+.ocs-topo-explorer__column-title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.ocs-topo-explorer__column-title .ocs-topo-explorer__tree-label {
+  min-width: 0;
 }
 
 .ocs-topo-explorer__tree-label {
@@ -307,7 +414,8 @@
 .ocs-topo-explorer__card:hover,
 .ocs-topo-explorer__chip:hover,
 .ocs-topo-explorer__card:focus-visible,
-.ocs-topo-explorer__chip:focus-visible {
+.ocs-topo-explorer__chip:focus-visible,
+.ocs-topo-explorer__card--selected {
   border-color: var(--pf-t--global--border--color--clicked, #0066cc);
   outline: 2px solid var(--pf-t--global--border--color--clicked, #0066cc);
   outline-offset: 1px;

@@ -337,7 +337,8 @@ export const PHYSICAL_LANES: { id: Cnv1PhysicalLane; label: string }[] = [
 ];
 
 /** Chassis names OVN-Kubernetes creates. NIC names stay off this graph until NodeNetworkState is available. */
-export function physicalItemsForNode(nodeName: string): Cnv1PhysicalItem[] {
+export function physicalItemsForNode(nodeName: string, extraNetworks: Cnv1Network[] = []): Cnv1PhysicalItem[] {
+  const networksOnNode = [...CNV1_NETWORKS, ...extraNetworks];
   return [
     {
       id: `${nodeName}:br-ex`,
@@ -366,7 +367,7 @@ export function physicalItemsForNode(nodeName: string): Cnv1PhysicalItem[] {
       detail: `OVN-Kubernetes management port on br-int for ${nodeName}.`,
       configuredBy: "OVN-Kubernetes",
     },
-    ...CNV1_NETWORKS.map((network) => ({
+    ...networksOnNode.map((network) => ({
       id: `${nodeName}:${network.id}`,
       label: network.label,
       kind: network.kind === "default" ? "Network" : network.kind,

@@ -14,7 +14,7 @@ function toTopology(value: string): Cnv1Topology {
   return "Layer3";
 }
 
-/** Map a live UDN/CUDN record into a Networks catalog row (not on the cnv-1 ladder). */
+/** Map a live UDN/CUDN record into an explorer network row (session ladder uses topologyDynamicNetwork). */
 export function udnRecordToExplorerNetwork(record: UdnRecord): Cnv1Network {
   return {
     id: sessionNetworkId(record),

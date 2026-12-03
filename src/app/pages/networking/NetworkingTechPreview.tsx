@@ -33,9 +33,9 @@ export function NetworkingTopologyTechPreviewAlert({
       </Content>
       {snapshotExplorer ? (
         <Content component="p">
-          Logical topology reflects the cnv-1 capture only. Resources you create open in their Networking list pages.
-          New UserDefinedNetworks and ClusterUserDefinedNetworks also appear on the Networks tab with a This session
-          label.
+          The default ladder reflects the cnv-1 capture. UserDefinedNetworks and ClusterUserDefinedNetworks you create in
+          this session also get a logical column (illustrative OVN objects) and appear on the Networks tab with a This
+          session label.
         </Content>
       ) : null}
     </Alert>
