@@ -318,7 +318,7 @@ const DEMO_CONDITIONS: DemoCondition[] = [
   },
 ];
 
-type DemoFindingRule = {
+type DemoInsightRule = {
   id: string;
   name: string;
   severity: "danger" | "warning";
@@ -326,7 +326,7 @@ type DemoFindingRule = {
   summary: string;
 };
 
-const DEMO_FINDING_RULES: DemoFindingRule[] = [
+const DEMO_INSIGHT_RULES: DemoInsightRule[] = [
   {
     id: "pod-attach",
     name: "Pod port attach refused",
@@ -596,22 +596,22 @@ function treeStatusLabel(label: string, condition?: DemoCondition) {
   );
 }
 
-function findingsTitle(conditions: DemoCondition[]) {
+function insightsTitle(conditions: DemoCondition[]) {
   const primary = primaryCondition(conditions);
   return (
     <TabTitleText>
       <span className="ocs-topo-explorer__tree-label">
-        Findings
+        Insights
         {primary ? <StatusGlyph severity={primary.severity} label={String(conditions.length)} /> : null}
       </span>
     </TabTitleText>
   );
 }
 
-/** Above this count, finding detail alerts start collapsed to preserve ladder space. */
-const TRIAGE_FINDINGS_GROUP_THRESHOLD = 1;
+/** Above this count, insight detail alerts start collapsed to preserve ladder space. */
+const TRIAGE_INSIGHTS_GROUP_THRESHOLD = 1;
 
-function findingDetailAlerts(
+function insightDetailAlerts(
   conditions: DemoCondition[],
   onOpen: (condition: DemoCondition) => void
 ) {
@@ -642,11 +642,11 @@ function ClusterTriageStrip({
   onOpen: (condition: DemoCondition) => void;
   onViewAll: () => void;
 }) {
-  const groupDetails = conditions.length > TRIAGE_FINDINGS_GROUP_THRESHOLD;
+  const groupDetails = conditions.length > TRIAGE_INSIGHTS_GROUP_THRESHOLD;
   const [detailsExpanded, setDetailsExpanded] = useState(() => !groupDetails);
 
   useEffect(() => {
-    const grouped = conditions.length > TRIAGE_FINDINGS_GROUP_THRESHOLD;
+    const grouped = conditions.length > TRIAGE_INSIGHTS_GROUP_THRESHOLD;
     setDetailsExpanded(!grouped);
   }, [conditions.length]);
 
@@ -660,10 +660,10 @@ function ClusterTriageStrip({
       <Alert
         variant={summaryVariant}
         isInline
-        title={`${conditions.length} finding${conditions.length === 1 ? "" : "s"} need attention`}
+        title={`${conditions.length} insight${conditions.length === 1 ? "" : "s"} need attention`}
         actionLinks={
           <>
-            <AlertActionLink onClick={onViewAll}>View findings</AlertActionLink>
+            <AlertActionLink onClick={onViewAll}>View insights</AlertActionLink>
             {groupDetails ? (
               <AlertActionLink onClick={() => setDetailsExpanded((open) => !open)}>
                 <span className="ocs-topo-explorer__triage-toggle">
@@ -672,7 +672,7 @@ function ClusterTriageStrip({
                   ) : (
                     <AngleRightIcon aria-hidden className="ocs-topo-explorer__triage-toggle-icon" />
                   )}
-                  {detailsExpanded ? "Hide findings" : `Show findings (${conditions.length})`}
+                  {detailsExpanded ? "Hide insights" : `Show insights (${conditions.length})`}
                 </span>
               </AlertActionLink>
             ) : null}
@@ -685,7 +685,7 @@ function ClusterTriageStrip({
         </p>
         {showDetails ? (
           <div className="ocs-topo-explorer__triage-detail-list">
-            {findingDetailAlerts(conditions, onOpen)}
+            {insightDetailAlerts(conditions, onOpen)}
           </div>
         ) : null}
       </Alert>
@@ -800,11 +800,12 @@ export default function TopologyExplorer({
     draggedId: string;
     overId: string | null;
   } | null>(null);
-  const [scopeTab, setScopeTab] = useState(() =>
-    typeof sessionStorage !== "undefined" && sessionStorage.getItem("ocs-topo-explorer-scope-tab")
-      ? (sessionStorage.getItem("ocs-topo-explorer-scope-tab") as string)
-      : "findings"
-  );
+  const [scopeTab, setScopeTab] = useState(() => {
+    if (typeof sessionStorage === "undefined") return "insights";
+    const stored = sessionStorage.getItem("ocs-topo-explorer-scope-tab");
+    if (!stored) return "insights";
+    return stored === "findings" ? "insights" : stored;
+  });
 
   useEffect(() => {
     writeTopologyExplorerLayout({
@@ -1921,7 +1922,7 @@ export default function TopologyExplorer({
                         <ClusterTriageStrip
                           conditions={DEMO_CONDITIONS}
                           onOpen={openCondition}
-                          onViewAll={() => setScopeTab("findings")}
+                          onViewAll={() => setScopeTab("insights")}
                         />
                       ) : null}
                       {columns}
@@ -1941,8 +1942,8 @@ export default function TopologyExplorer({
                       </Tab>
                     ) : null}
                     {selection.type === "cluster" ? (
-                      <Tab eventKey="findings" title={findingsTitle(DEMO_CONDITIONS)}>
-                        <FindingsPanel conditions={DEMO_CONDITIONS} rules={DEMO_FINDING_RULES} onOpen={openCondition} />
+                      <Tab eventKey="insights" title={insightsTitle(DEMO_CONDITIONS)}>
+                        <InsightsPanel conditions={DEMO_CONDITIONS} rules={DEMO_INSIGHT_RULES} onOpen={openCondition} />
                       </Tab>
                     ) : null}
                     {selection.type === "network" && activeNetworkId ? (
@@ -2040,8 +2041,8 @@ function NodeView({
             body="Kernel routes come from NodeNetworkState. The cnv-1 file is an OVN northbound capture, so this tab has no route table yet."
           />
         </Tab>
-        <Tab eventKey="findings" title={findingsTitle(nodeConditions)}>
-          <FindingsPanel conditions={nodeConditions} rules={DEMO_FINDING_RULES} onOpen={onOpenCondition} />
+        <Tab eventKey="insights" title={insightsTitle(nodeConditions)}>
+          <InsightsPanel conditions={nodeConditions} rules={DEMO_INSIGHT_RULES} onOpen={onOpenCondition} />
         </Tab>
       </Tabs>
     </div>
@@ -2594,7 +2595,7 @@ function DetailDrawer({
 }) {
   const drawerNmstateGate = nmstateBlocked && topologyDrawerNeedsNmState(drawer);
   const network = drawer.type === "network" ? resolveNetwork(drawer.networkId) : undefined;
-  const networkFinding =
+  const networkInsight =
     drawer.type === "network" ? primaryCondition(conditionsForNetwork(drawer.networkId)) : undefined;
   const title =
     drawer.type === "network"
@@ -2636,9 +2637,9 @@ function DetailDrawer({
               <Title headingLevel="h3" size="md">
                 {title}
               </Title>
-              {networkFinding ? (
-                <Label isCompact color={conditionStatusLabelColor(networkFinding.severity)}>
-                  {networkFinding.statusLabel}
+              {networkInsight ? (
+                <Label isCompact color={conditionStatusLabelColor(networkInsight.severity)}>
+                  {networkInsight.statusLabel}
                 </Label>
               ) : (
                 <Label isCompact color="green" icon={<CheckCircleIcon aria-hidden />}>
@@ -3066,17 +3067,17 @@ function PhysicalRelationships({
   );
 }
 
-function FindingsPanel({
+function InsightsPanel({
   conditions,
   rules,
   onOpen,
 }: {
   conditions: DemoCondition[];
-  rules: DemoFindingRule[];
+  rules: DemoInsightRule[];
   onOpen: (condition: DemoCondition) => void;
 }) {
   return (
-    <div className="ocs-topo-explorer__findings">
+    <div className="ocs-topo-explorer__insights">
       <h3 className="ocs-topo-explorer__heading">Evaluation rules</h3>
       <p className="ocs-topo-explorer__empty pf-v6-u-mb-md">
         Rules run against cluster networking state. Each rule lists the scope it evaluates and what it checks for.
@@ -3103,11 +3104,11 @@ function FindingsPanel({
           ))}
         </tbody>
       </table>
-      <h3 className="ocs-topo-explorer__heading">Active findings</h3>
+      <h3 className="ocs-topo-explorer__heading">Active insights</h3>
       {conditions.length === 0 ? (
         <SnapshotNote
-          title="No findings"
-          body="Nothing is flagged on this selection. Active findings appear when a rule matches an object in the topology."
+          title="No insights"
+          body="Nothing is flagged on this selection. Active insights appear when a rule matches an object in the topology."
         />
       ) : (
         <div className="ocs-topo-explorer__note">
@@ -3306,18 +3307,18 @@ function NetworkDetails({
   if (!network) return null;
   const session = editorFromNetwork(network);
   const cards = resolveCards(network.id);
-  const findings = conditionsForNetwork(networkId);
-  const primary = primaryCondition(findings);
+  const insights = conditionsForNetwork(networkId);
+  const primary = primaryCondition(insights);
   const health = objectHealthFromCondition(primary);
   const listPath = explorerNetworkListPath(network, sessionRecord);
-  const showNadList = findings.some((condition) => condition.id === "mtu-mismatch");
+  const showNadList = insights.some((condition) => condition.id === "mtu-mismatch");
   const drawerLinks = [
     listPath ? { key: "resource", label: "Open full resource page", to: listPath, external: true } : null,
     showNadList
       ? { key: "nad-list", label: "Open NetworkAttachmentDefinitions", to: NAD_LIST_PATH, external: false }
       : null,
     onOpenCondition && primary
-      ? { key: "finding", label: "Open finding overview", onClick: () => onOpenCondition(primary) }
+      ? { key: "insight", label: "Open insight overview", onClick: () => onOpenCondition(primary) }
       : null,
   ].filter(Boolean) as Array<
     | { key: string; label: string; to: string; external: boolean }
@@ -3325,7 +3326,7 @@ function NetworkDetails({
   >;
   return (
     <div className="ocs-topo-explorer__drawer-body">
-      {findings.map((condition) => (
+      {insights.map((condition) => (
         <ConditionAlert key={condition.id} condition={condition} />
       ))}
       {drawerLinks.length > 0 ? (
