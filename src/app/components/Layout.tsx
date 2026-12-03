@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useEffect, useMemo, useState } from "react";
 import {
   Banner,
   Button,
@@ -341,6 +341,20 @@ export default function Layout() {
   const { isOpen: isAIOpen } = useChat();
 
   const { favorites } = useFavorites();
+  const { networkingRelease } = usePrototypeDemo();
+
+  /** Dec 2 2026: tech preview on the Network configuration page, not the nav item (5.2 explorer). */
+  const networkingSubItems = useMemo(
+    () =>
+      networkingRelease === "5.2"
+        ? NETWORKING_SUB.map((entry) =>
+            entry !== "separator" && entry.path === "/networking/topology"
+              ? { ...entry, techPreview: false }
+              : entry
+          )
+        : NETWORKING_SUB,
+    [networkingRelease]
+  );
 
   const handleImpersonate = (user: {
     id: string;
@@ -517,7 +531,7 @@ export default function Layout() {
               groupId="layout-nav-networking"
               label="Networking"
               pathname={location.pathname}
-              subItems={NETWORKING_SUB}
+              subItems={networkingSubItems}
             />
             <ExpandableNavRouteGroup
               groupId="layout-nav-storage"

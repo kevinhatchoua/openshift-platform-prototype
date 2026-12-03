@@ -393,6 +393,21 @@ export function createCudn(input: CreateCudnInput): UdnRecord {
   return record;
 }
 
+/** Persists a topology edit for a snapshot or list CUDN/UDN (rename and metadata). */
+export function upsertUdnFromTopologyEdit(previousName: string, record: UdnRecord): UdnRecord {
+  const index = udnRecords.findIndex((row) => row.kind === record.kind && row.name === previousName);
+  const normalized: UdnRecord = { ...record, name: record.name.trim() };
+  if (index >= 0) {
+    const next = [...udnRecords];
+    next[index] = { ...next[index], ...normalized };
+    udnRecords = next;
+  } else {
+    udnRecords = [...udnRecords, normalized];
+  }
+  notifyResourceListeners();
+  return normalized;
+}
+
 export interface CreateNncpInput {
   name: string;
 }

@@ -9,6 +9,8 @@ export type TopologyEditorSession = {
   mode: "create" | "edit";
   initialName?: string;
   initialNamespace?: string;
+  /** Stable explorer network id when editing an object on the ladder or in the snapshot. */
+  sourceNetworkId?: string;
 };
 
 export const EDITOR_KIND_LABEL: Record<TopologyEditorKind, string> = {

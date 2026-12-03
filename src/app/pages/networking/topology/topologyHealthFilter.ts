@@ -1,9 +1,10 @@
-export type TopologyHealthFilter = "all" | "healthy" | "warning" | "failed";
+export type TopologyHealthFilter = "all" | "healthy" | "unhealthy" | "warning" | "failed";
 
 export type ObjectHealthStatus = "success" | "warning" | "danger";
 
 export const TOPOLOGY_HEALTH_FILTER_OPTIONS: { id: TopologyHealthFilter; label: string }[] = [
   { id: "all", label: "All health statuses" },
+  { id: "unhealthy", label: "Unhealthy" },
   { id: "healthy", label: "Healthy" },
   { id: "warning", label: "Warning" },
   { id: "failed", label: "Failed" },
@@ -20,6 +21,7 @@ export function healthFilterLabel(filter: TopologyHealthFilter): string {
 export function healthMatchesFilter(status: ObjectHealthStatus, filter: TopologyHealthFilter): boolean {
   if (filter === "all") return true;
   if (filter === "healthy") return status === "success";
+  if (filter === "unhealthy") return status === "warning" || status === "danger";
   if (filter === "warning") return status === "warning";
   if (filter === "failed") return status === "danger";
   return true;

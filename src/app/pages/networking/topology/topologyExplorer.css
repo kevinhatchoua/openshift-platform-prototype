@@ -1,3 +1,49 @@
+.ocs-topo-explorer__triage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-t--global--spacer--sm);
+  margin-bottom: var(--pf-t--global--spacer--md);
+  padding: var(--pf-t--global--spacer--md) 1rem 0;
+}
+
+.ocs-topo-explorer__triage-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-t--global--spacer--sm);
+  margin-top: var(--pf-t--global--spacer--md);
+}
+
+.ocs-topo-explorer__triage-head .ocs-topo-explorer__triage-item {
+  margin: 0;
+}
+
+.ocs-topo-explorer__triage-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ocs-topo-explorer__triage-toggle-icon {
+  width: 0.75em;
+  height: 0.75em;
+}
+
+.ocs-topo-explorer__stage .pf-v6-c-tabs__content {
+  margin-top: var(--pf-t--global--spacer--xs);
+}
+
+.ocs-topo-explorer__triage-lead {
+  margin: 0;
+}
+
+.ocs-topo-explorer__findings {
+  padding: 1rem;
+}
+
+.ocs-topo-explorer__findings .ocs-topo-explorer__heading {
+  margin-top: 0;
+}
+
 .ocs-topo-explorer {
   display: flex;
   min-height: 36rem;
@@ -389,6 +435,26 @@
   padding-top: 0.75rem;
 }
 
+.ocs-topo-explorer__drawer-links {
+  margin-block: var(--pf-t--global--spacer--md);
+}
+
+.ocs-topo-explorer__drawer-links-dl {
+  margin-top: var(--pf-t--global--spacer--md);
+}
+
+.ocs-topo-explorer__drawer-links .pf-v6-c-button.pf-m-link {
+  padding: 0;
+  text-align: start;
+}
+
+.ocs-topo-explorer__drawer-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--sm);
+}
+
 .ocs-topo-explorer__note {
   padding: 1rem;
   max-width: 48rem;
@@ -531,15 +597,34 @@
 .ocs-topo-explorer__column-title {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.25rem;
+  width: 100%;
   max-width: 100%;
 }
 
-.ocs-topo-explorer__column-name.pf-v6-c-button.pf-m-link {
+.ocs-topo-explorer__column-title-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ocs-topo-explorer__column-name-row {
+  flex-wrap: wrap;
+  row-gap: 0.125rem;
+}
+
+.ocs-topo-explorer__column-name {
   font-weight: var(--pf-t--global--font--weight--heading--default);
-  color: inherit;
-  vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+
+.ocs-topo-explorer__column-edit {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.ocs-topo-explorer__column-head--focused .ocs-topo-explorer__column-name {
+  color: var(--pf-t--global--text--color--link--default, #0066cc);
 }
 
 .ocs-topo-explorer__column-title .ocs-topo-explorer__tree-label {

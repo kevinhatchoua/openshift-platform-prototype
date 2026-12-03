@@ -36,6 +36,9 @@ export const CNV1_NODES: Cnv1Node[] = [
 
 export const CNV1_SCALE_NODE_COUNT = CNV1_NODES.length;
 
+/** OVN Recon expands repeated node objects after this many distinct nodes. */
+export const CNV1_AGGREGATE_PREVIEW_NODES = 4;
+
 export type Cnv1NetworkKind = "default" | "CUDN" | "UDN";
 
 export type Cnv1Topology = "Layer3" | "Layer2" | "Localnet";

@@ -24,3 +24,12 @@ export function udnRecordToExplorerNetwork(record: UdnRecord): Cnv1Network {
     namespace: record.namespace,
   };
 }
+
+export function applySnapshotNetworkPatch(network: Cnv1Network, patch: UdnRecord): Cnv1Network {
+  return {
+    ...network,
+    label: patch.name,
+    topology: toTopology(patch.topology),
+    namespace: patch.namespace ?? network.namespace,
+  };
+}

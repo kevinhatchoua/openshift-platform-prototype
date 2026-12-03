@@ -1,3 +1,5 @@
+import { isTopologyHealthFilter, type TopologyHealthFilter } from "./topologyHealthFilter";
+
 export const TOPO_EXPLORER_LAYOUT_KEY = "ocs-topo-explorer-layout";
 
 export type TopologyExplorerLayoutState = {
@@ -5,6 +7,7 @@ export type TopologyExplorerLayoutState = {
   collapseRepeats: boolean;
   collapsedTierSections: string[];
   expandedAggregates: string[];
+  fullyExpandedAggregates: string[];
   networkColumnOrder: string[];
 };
 
@@ -25,6 +28,7 @@ function readRaw(): TopologyExplorerLayoutState | null {
       collapseRepeats: record.collapseRepeats !== false,
       collapsedTierSections: asStringArray(record.collapsedTierSections),
       expandedAggregates: asStringArray(record.expandedAggregates),
+      fullyExpandedAggregates: asStringArray(record.fullyExpandedAggregates),
       networkColumnOrder: asStringArray(record.networkColumnOrder),
     };
   } catch {
@@ -52,6 +56,37 @@ export function initialCollapseRepeats(): boolean {
 export function initialExpandedAggregates(): Set<string> {
   const stored = readRaw()?.expandedAggregates;
   return new Set(stored ?? []);
+}
+
+export function initialFullyExpandedAggregates(): Set<string> {
+  const stored = readRaw()?.fullyExpandedAggregates;
+  return new Set(stored ?? []);
+}
+
+const HEALTH_FILTER_STORAGE_KEY = "ocs-topo-explorer-health-filter";
+
+export function readStoredHealthFilter(): TopologyHealthFilter | null {
+  if (typeof sessionStorage === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(HEALTH_FILTER_STORAGE_KEY);
+    if (!raw || !isTopologyHealthFilter(raw)) return null;
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredHealthFilter(filter: TopologyHealthFilter): void {
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.setItem(HEALTH_FILTER_STORAGE_KEY, filter);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function initialTopologyHealthFilter(): TopologyHealthFilter {
+  return readStoredHealthFilter() ?? "unhealthy";
 }
 
 export function initialCollapsedTierSections(): Set<string> {

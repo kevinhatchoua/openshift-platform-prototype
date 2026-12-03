@@ -18,7 +18,15 @@ import {
 } from "./networkingCreateModals";
 import { CreateSelectionConflictModal } from "./CreateSelectionConflictModal";
 import type { TopologyEditorSession } from "./topologyEditor";
-import { nadDetailPath, nncpDetailPath, type UdnRecord, udnDetailPath } from "./networkingMockData";
+import {
+  nadDetailPath,
+  nncpDetailPath,
+  type UdnRecord,
+  udnDetailPath,
+  upsertUdnFromTopologyEdit,
+} from "./networkingMockData";
+import { networkById } from "./topology/cnv1Model";
+import { isSessionNetworkId } from "./topology/topologySessionOverlay";
 import { CNV1_SNAPSHOT_CREATE_NOTE, topologyResourceCreatedToast } from "./topology/topologyCreateFeedback";
 import NmStateOperatorBlockedState from "./NmStateOperatorBlockedState";
 import { NetworkingPageShell } from "./networkingShared";
@@ -65,6 +73,7 @@ export default function NodeNetworkConfigurationStage({
   } = useNetworkTopologyState();
   const [workerNodeModalOpen, setWorkerNodeModalOpen] = useState(false);
   const [sessionOverlayNetworks, setSessionOverlayNetworks] = useState<UdnRecord[]>([]);
+  const [snapshotNetworkPatches, setSnapshotNetworkPatches] = useState<Record<string, UdnRecord>>({});
   const [workerRemovalTarget, setWorkerRemovalTarget] = useState<WorkerNodeRemovalTarget | null>(null);
   const [editor, setEditor] = useState<TopologyEditorSession | null>(null);
   const [editorConflictOpen, setEditorConflictOpen] = useState(false);
@@ -193,7 +202,17 @@ export default function NodeNetworkConfigurationStage({
         );
       }}
       onUdnCreated={(record) => {
-        if (snapshotExplorer) appendSessionOverlay(record);
+        if (snapshotExplorer && editor?.mode === "edit" && editor.initialName) {
+          upsertUdnFromTopologyEdit(editor.initialName, record);
+          if (editor.sourceNetworkId && !isSessionNetworkId(editor.sourceNetworkId)) {
+            setSnapshotNetworkPatches((current) => ({
+              ...current,
+              [editor.sourceNetworkId as string]: record,
+            }));
+          } else {
+            appendSessionOverlay(record);
+          }
+        } else if (snapshotExplorer) appendSessionOverlay(record);
         else addLogicalNetwork(record);
         pushToast(
           topologyResourceCreatedToast({
@@ -207,7 +226,24 @@ export default function NodeNetworkConfigurationStage({
         );
       }}
       onCudnCreated={(record) => {
-        if (snapshotExplorer) appendSessionOverlay(record);
+        if (snapshotExplorer && editor?.mode === "edit" && editor.initialName) {
+          const snapshotBase =
+            editor.sourceNetworkId && !isSessionNetworkId(editor.sourceNetworkId)
+              ? networkById(editor.sourceNetworkId)
+              : undefined;
+          const merged = snapshotBase
+            ? { ...record, topology: snapshotBase.topology }
+            : record;
+          upsertUdnFromTopologyEdit(editor.initialName, merged);
+          if (editor.sourceNetworkId && !isSessionNetworkId(editor.sourceNetworkId)) {
+            setSnapshotNetworkPatches((current) => ({
+              ...current,
+              [editor.sourceNetworkId as string]: merged,
+            }));
+          } else {
+            appendSessionOverlay(merged);
+          }
+        } else if (snapshotExplorer) appendSessionOverlay(record);
         else addLogicalNetwork(record);
         pushToast(
           topologyResourceCreatedToast({
@@ -272,6 +308,7 @@ export default function NodeNetworkConfigurationStage({
             guard={guardEditor}
             onEditNetwork={(session) => openEditor(session)}
             sessionOverlayNetworks={sessionOverlayNetworks}
+            snapshotNetworkPatches={snapshotNetworkPatches}
           />
         </NetworkingPageShell>
         {createPanel}
